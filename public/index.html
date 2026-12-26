@@ -443,11 +443,11 @@
       <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:10px;">
         <label class="file-btn" style="background:var(--orange);">
           🔍 OCR classique (texte imprimé)
-          <input type="file" accept="image/*" capture="environment" style="display:none" onchange="scanProduitTicket(this.files[0])">
+          <input type="file" accept="image/*" style="display:none" onchange="scanProduitTicket(this.files[0])">
         </label>
         <label class="file-btn" style="background:#6a3fd1;">
           🤖 Analyser avec l'IA (manuscrit)
-          <input type="file" accept="image/*" capture="environment" style="display:none" onchange="analyzeProduitsWithGroqVision(this.files[0])">
+          <input type="file" accept="image/*" style="display:none" onchange="analyzeProduitsWithGroqVision(this.files[0])">
         </label>
       </div>
       <img id="scanProduitPreview" style="max-width:100%; max-height:200px; margin-top:10px; border-radius:8px; display:none;">
@@ -576,11 +576,11 @@
       <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:10px;">
         <label class="file-btn" style="background:var(--orange);">
           🔍 OCR classique (texte imprimé)
-          <input type="file" accept="image/*" capture="environment" style="display:none" onchange="scanTicket(this.files[0])">
+          <input type="file" accept="image/*" style="display:none" onchange="scanTicket(this.files[0])">
         </label>
         <label class="file-btn" style="background:#6a3fd1;">
           🤖 Analyser avec l'IA (manuscrit)
-          <input type="file" accept="image/*" capture="environment" style="display:none" onchange="analyzeWithGroqVision(this.files[0])">
+          <input type="file" accept="image/*" style="display:none" onchange="analyzeWithGroqVision(this.files[0])">
         </label>
       </div>
       <label style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; margin-bottom:6px; cursor:pointer;">
@@ -2585,6 +2585,6 @@ function init(){
 }
 init();
 </script>
-<div style="position:fixed; bottom:2px; right:4px; font-size:0.6rem; color:#bbb; z-index:999; pointer-events:none;">v2026-12-26d</div>
+<div style="position:fixed; bottom:2px; right:4px; font-size:0.6rem; color:#bbb; z-index:999; pointer-events:none;">v2026-12-26e</div>
 </body>
 </html>
