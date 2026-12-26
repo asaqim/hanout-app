@@ -1,0 +1,19 @@
+{
+  "name": "hanout-dyal-dar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hanout Dyal Dar — application de gestion de stock maison, avec dictée vocale et scan IA (Groq).",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "form-data": "^4.0.0",
+    "multer": "^1.4.5-lts.1",
+    "node-fetch": "^2.7.0"
+  }
+}
