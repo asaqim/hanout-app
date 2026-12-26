@@ -1,0 +1,2484 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hanout Dyal Dar - Gestion Stock</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2e7d32">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hanout Dyal Dar">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js"></script>
+<style>
+  :root{
+    --green:#2e7d32;
+    --green-dark:#1b5e20;
+    --green-light:#e8f5e9;
+    --orange:#ef6c00;
+    --red:#c62828;
+    --bg:#f4f6f5;
+    --card:#ffffff;
+    --text:#222;
+    --muted:#6b7280;
+    --border:#e3e7e4;
+    --radius:14px;
+    --shadow:0 2px 10px rgba(0,0,0,0.06);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI', Tahoma, Arial, sans-serif;
+    background:var(--bg);
+    color:var(--text);
+  }
+  header{
+    background:linear-gradient(135deg, var(--green), var(--green-dark));
+    color:#fff;
+    padding:18px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  header h1{
+    margin:0;
+    font-size:1.3rem;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  header .sub{
+    font-size:0.8rem;
+    opacity:0.85;
+  }
+  nav{
+    display:flex;
+    gap:6px;
+    background:var(--card);
+    padding:8px;
+    margin:16px auto 0;
+    max-width:1100px;
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    flex-wrap:wrap;
+  }
+  nav button{
+    flex:1;
+    min-width:110px;
+    padding:10px 8px;
+    border:none;
+    background:transparent;
+    border-radius:10px;
+    font-size:0.85rem;
+    font-weight:600;
+    color:var(--muted);
+    cursor:pointer;
+    transition:all .15s;
+  }
+  nav button.active{
+    background:var(--green);
+    color:#fff;
+  }
+  nav button:hover:not(.active){
+    background:var(--green-light);
+    color:var(--green-dark);
+  }
+  main{
+    max-width:1100px;
+    margin:16px auto 60px;
+    padding:0 16px;
+  }
+  .view{display:none;}
+  .view.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  .cards{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(160px,1fr));
+    gap:12px;
+    margin-bottom:18px;
+  }
+  .stat-card{
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:16px;
+    border-left:5px solid var(--green);
+  }
+  .stat-card.orange{border-left-color:var(--orange);}
+  .stat-card.red{border-left-color:var(--red);}
+  .stat-card .label{font-size:0.78rem; color:var(--muted); margin-bottom:4px;}
+  .stat-card .value{font-size:1.4rem; font-weight:700;}
+
+  .panel{
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:18px;
+    margin-bottom:18px;
+  }
+  .panel h2{
+    margin:0 0 14px;
+    font-size:1.05rem;
+    color:var(--green-dark);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .grid-2{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+  }
+  @media(max-width:700px){ .grid-2{grid-template-columns:1fr;} }
+
+  label{
+    display:block;
+    font-size:0.78rem;
+    color:var(--muted);
+    margin:8px 0 4px;
+    font-weight:600;
+  }
+  input, select{
+    width:100%;
+    padding:9px 10px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    font-size:0.9rem;
+    background:#fafafa;
+  }
+  input:focus, select:focus{outline:2px solid var(--green); background:#fff;}
+  button.primary{
+    margin-top:14px;
+    background:var(--green);
+    color:#fff;
+    border:none;
+    padding:11px 18px;
+    border-radius:9px;
+    font-weight:700;
+    cursor:pointer;
+    font-size:0.9rem;
+  }
+  button.primary:hover{background:var(--green-dark);}
+  button.ghost{
+    background:none;
+    border:1px solid var(--border);
+    padding:6px 10px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:0.78rem;
+    color:var(--muted);
+  }
+  button.danger{color:var(--red); border-color:#f1c4c4;}
+  button.danger:hover{background:#fdecec;}
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:0.85rem;
+  }
+  th, td{
+    text-align:right;
+    padding:9px 8px;
+    border-bottom:1px solid var(--border);
+  }
+  th:first-child, td:first-child{text-align:right;}
+  th{
+    color:var(--muted);
+    font-size:0.72rem;
+    text-transform:uppercase;
+    letter-spacing:.03em;
+  }
+  tr:hover td{background:#fafdf9;}
+  .badge{
+    display:inline-block;
+    padding:2px 8px;
+    border-radius:20px;
+    font-size:0.72rem;
+    font-weight:700;
+  }
+  .badge.ok{background:#e6f4ea; color:var(--green-dark);}
+  .badge.low{background:#fdecd8; color:var(--orange);}
+  .badge.empty{background:#fdecec; color:var(--red);}
+  .empty-state{
+    text-align:center;
+    color:var(--muted);
+    padding:30px 10px;
+    font-size:0.9rem;
+  }
+  .chart-wrap{
+    position:relative;
+    height:280px;
+    margin-top:10px;
+  }
+  .table-wrap{overflow-x:auto;}
+  select#consoProduit, select#approProduit{font-weight:600;}
+  .tag-cat{
+    font-size:0.7rem;
+    background:var(--green-light);
+    color:var(--green-dark);
+    padding:2px 7px;
+    border-radius:6px;
+  }
+  .row-actions{display:flex; gap:6px; justify-content:flex-end;}
+  .toast{
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    background:var(--green-dark);
+    color:#fff;
+    padding:12px 18px;
+    border-radius:10px;
+    box-shadow:0 4px 16px rgba(0,0,0,0.2);
+    font-size:0.85rem;
+    opacity:0;
+    transform:translateY(10px);
+    transition:all .25s;
+    pointer-events:none;
+    z-index:999;
+  }
+  .toast.show{opacity:1; transform:translateY(0);}
+  .filter-bar{
+    display:flex;
+    gap:8px;
+    margin-bottom:12px;
+    flex-wrap:wrap;
+  }
+  .filter-bar select{width:auto; min-width:160px;}
+  footer{
+    text-align:center;
+    color:var(--muted);
+    font-size:0.75rem;
+    padding:20px;
+  }
+  .input-row{display:flex; gap:6px;}
+  .input-row input, .input-row textarea{flex:1;}
+  .mic-btn{
+    flex-shrink:0;
+    width:38px;
+    border:1px solid var(--border);
+    background:#fafafa;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:1rem;
+    transition:all .15s;
+  }
+  .mic-btn.listening{
+    background:var(--red);
+    color:#fff;
+    border-color:var(--red);
+    animation:pulse 1s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(198,40,40,.5);}
+    70%{box-shadow:0 0 0 8px rgba(198,40,40,0);}
+    100%{box-shadow:0 0 0 0 rgba(198,40,40,0);}
+  }
+  .voice-panel{
+    border:2px dashed var(--green);
+    background:var(--green-light);
+    border-radius:var(--radius);
+    padding:16px;
+    text-align:center;
+    margin-bottom:14px;
+  }
+  .voice-panel .big-mic{
+    width:64px; height:64px;
+    border-radius:50%;
+    border:none;
+    background:var(--green);
+    color:#fff;
+    font-size:1.6rem;
+    cursor:pointer;
+    box-shadow:var(--shadow);
+  }
+  .voice-panel .big-mic.listening{
+    background:var(--red);
+    animation:pulse 1s infinite;
+  }
+  .voice-result{
+    margin-top:10px;
+    font-size:0.85rem;
+    color:var(--green-dark);
+    font-weight:600;
+    min-height:20px;
+  }
+  .voice-log{
+    margin-top:10px;
+    text-align:right;
+    max-height:220px;
+    overflow-y:auto;
+  }
+  .voice-log .log-line{
+    background:#fff;
+    border-radius:8px;
+    padding:7px 10px;
+    margin-bottom:6px;
+    font-size:0.82rem;
+    font-weight:600;
+    box-shadow:0 1px 3px rgba(0,0,0,0.08);
+  }
+  .voice-log .log-line.ok{color:var(--green-dark); border-right:4px solid var(--green);}
+  .voice-log .log-line.warn{color:var(--orange); border-right:4px solid var(--orange);}
+  .voice-log .log-line.unknown{color:var(--red); border-right:4px solid var(--red);}
+  .voice-log .log-line.interim{color:var(--muted); font-weight:400; font-style:italic;}
+  .scan-panel{
+    border:2px dashed var(--orange);
+    background:#fff7ed;
+    border-radius:var(--radius);
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .scan-panel label.file-btn{
+    display:inline-block;
+    background:var(--orange);
+    color:#fff;
+    padding:10px 16px;
+    border-radius:9px;
+    font-weight:700;
+    cursor:pointer;
+    font-size:0.88rem;
+  }
+  .scan-panel img{max-width:100%; max-height:200px; margin-top:10px; border-radius:8px; display:none;}
+  .scan-status{font-size:0.82rem; color:var(--muted); margin-top:8px;}
+  .scan-text{
+    width:100%;
+    min-height:70px;
+    margin-top:8px;
+    font-size:0.8rem;
+    font-family:monospace;
+    display:none;
+  }
+  .progress-bar{
+    height:6px;
+    background:#f0e0c8;
+    border-radius:4px;
+    overflow:hidden;
+    margin-top:8px;
+    display:none;
+  }
+  .progress-bar .fill{
+    height:100%;
+    background:var(--orange);
+    width:0%;
+    transition:width .2s;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🛒 Hanout Dyal Dar <span class="sub">— Gestion de stock maison</span></h1>
+  <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+    <select id="voiceLangSelect" onchange="setVoiceLang(this.value)" style="padding:7px 8px; border-radius:8px; border:none; font-size:0.8rem; font-weight:600;" title="Langue de la dictée vocale">
+      <option value="fr-FR">🎤 Français</option>
+      <option value="ar-MA">🎤 الدارجة / العربية (المغرب)</option>
+      <option value="ar-SA">🎤 العربية (فصحى)</option>
+      <option value="en-US">🎤 English</option>
+    </select>
+    <button id="installBtn" style="display:none; background:#fff; color:var(--green-dark); border:none; padding:9px 14px; border-radius:9px; font-weight:700; cursor:pointer; font-size:0.85rem;" onclick="installApp()">📲 Installer l'appli</button>
+    <div class="sub" id="dateNow"></div>
+  </div>
+</header>
+<div style="background:#fffde7; color:#8a6d00; text-align:center; padding:6px 14px; font-size:0.76rem;">
+  ℹ️ Le micro ne comprend qu'une seule langue à la fois (choisissez-la ci-dessus). Le Tamazight n'est pas encore supporté par les navigateurs pour la dictée vocale.
+</div>
+<div id="iosInstallHint" style="display:none; background:#fff3cd; color:#7a5b00; text-align:center; padding:8px 14px; font-size:0.82rem;">
+  📲 Pour installer sur iPhone : appuyez sur <strong>Partager</strong> puis <strong>« Sur l'écran d'accueil »</strong>.
+  <button onclick="document.getElementById('iosInstallHint').style.display='none'" style="margin-left:8px; border:none; background:none; color:#7a5b00; font-weight:700; cursor:pointer;">✕</button>
+</div>
+
+<nav>
+  <button data-view="dashboard" class="active">📊 Tableau de bord</button>
+  <button data-view="produits">📦 Articles</button>
+  <button data-view="appro">🚚 Approvisionnement</button>
+  <button data-view="conso">🍳 Consommation</button>
+  <button data-view="historique">🧾 Historique</button>
+</nav>
+
+<main>
+
+  <!-- DASHBOARD -->
+  <section class="view active" id="view-dashboard">
+    <div class="cards" id="statCards"></div>
+
+    <div class="panel">
+      <h2>📈 Consommation hebdomadaire (8 dernières semaines)</h2>
+      <div class="chart-wrap"><canvas id="chartWeek"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <h2>📅 Consommation mensuelle (12 derniers mois)</h2>
+      <div class="chart-wrap"><canvas id="chartMonth"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <h2>⚠️ Stock faible / épuisé</h2>
+      <div class="table-wrap" id="lowStockTable"></div>
+    </div>
+  </section>
+
+  <!-- PRODUITS -->
+  <section class="view" id="view-produits">
+
+    <div class="voice-panel">
+      <h2 style="margin-top:0; color:var(--green-dark);">🎤 Dictée vocale — plusieurs articles à la fois</h2>
+      <p style="font-size:0.82rem; color:var(--muted); margin:0 0 10px;">Dites par exemple : « lait quatre pièces à trente deux dirhams, sucre deux kilos à dix huit dirhams » — tout d'un coup. Ces articles seront créés dans le catalogue avec leur stock de départ.</p>
+      <label style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; margin-bottom:10px; cursor:pointer;">
+        <input type="checkbox" id="prodContinuMode" checked style="width:auto;"> 🔁 Mode continu (plusieurs articles, sans clic)
+      </label>
+      <button class="big-mic" id="micQuickProduit" onclick="toggleQuickVoiceProduit()">🎤</button>
+      <div class="voice-result" id="quickVoiceProduitResult"></div>
+    </div>
+
+    <div class="scan-panel">
+      <h2 style="margin-top:0; color:var(--orange);">📷 Scanner ou coller une liste d'articles</h2>
+      <p style="font-size:0.82rem; color:var(--muted); margin:0 0 10px;">Photographiez un ticket ou une liste manuscrite — chaque article devient une nouvelle ligne à valider (avec sa quantité de départ et son prix si indiqués).</p>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:10px;">
+        <label class="file-btn" style="background:var(--orange);">
+          🔍 OCR classique (texte imprimé)
+          <input type="file" accept="image/*" capture="environment" style="display:none" onchange="scanProduitTicket(this.files[0])">
+        </label>
+        <label class="file-btn" style="background:#6a3fd1;">
+          🤖 Analyser avec l'IA (manuscrit)
+          <input type="file" accept="image/*" capture="environment" style="display:none" onchange="analyzeProduitsWithGroqVision(this.files[0])">
+        </label>
+      </div>
+      <img id="scanProduitPreview" style="max-width:100%; max-height:200px; margin-top:10px; border-radius:8px; display:none;">
+      <div class="progress-bar" id="scanProduitProgress"><div class="fill" id="scanProduitProgressFill"></div></div>
+      <div class="scan-status" id="scanProduitStatus"></div>
+      <textarea class="scan-text" id="scanProduitText" style="display:none;" placeholder="Le texte extrait apparaîtra ici — corrigez-le si besoin, une ligne = un article."></textarea>
+      <div style="text-align:center; margin-top:8px;">
+        <button type="button" class="ghost" style="display:none;" id="importLinesBtn" onclick="importScanProduitLines()">➕ Transformer chaque ligne en article</button>
+      </div>
+    </div>
+
+    <div class="panel" id="prodQueueWrap" style="display:none;">
+      <h2>🗂️ Articles détectés — à valider</h2>
+      <div id="prodQueueList"></div>
+      <div style="display:flex; gap:8px; margin-top:10px; justify-content:center;">
+        <button class="primary" style="margin-top:0;" onclick="validateProduitQueue()">✅ Valider et créer tous les articles (<span id="prodQueueCount">0</span>)</button>
+        <button class="ghost danger" onclick="clearProduitQueue()">🗑️ Vider la liste</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 id="prodFormTitle">➕ Ajouter un article</h2>
+      <input type="hidden" id="prodEditId">
+      <div class="grid-2">
+        <div>
+          <label>Nom de l'article</label>
+          <input id="prodNom" placeholder="ex: Tomate, Huile, Sucre...">
+        </div>
+        <div>
+          <label>Catégorie</label>
+          <input id="prodCategorie" placeholder="ex: Légumes, Épicerie, Hygiène...">
+        </div>
+        <div>
+          <label>Unité</label>
+          <select id="prodUnite">
+            <option value="kg">kg</option>
+            <option value="g">g</option>
+            <option value="L">L</option>
+            <option value="ml">ml</option>
+            <option value="pièce">pièce</option>
+            <option value="paquet">paquet</option>
+            <option value="boîte">boîte</option>
+          </select>
+        </div>
+        <div>
+          <label>Prix unitaire (DH)</label>
+          <input id="prodPrix" type="number" step="0.01" min="0" placeholder="0.00">
+        </div>
+        <div>
+          <label>Stock initial</label>
+          <input id="prodStockInit" type="number" step="0.01" min="0" placeholder="0">
+        </div>
+        <div>
+          <label>Seuil d'alerte (stock minimum)</label>
+          <input id="prodSeuil" type="number" step="0.01" min="0" placeholder="ex: 2">
+        </div>
+      </div>
+      <button class="primary" onclick="saveProduit()">💾 Enregistrer l'article</button>
+      <button class="ghost" id="cancelEditBtn" style="display:none; margin-top:14px;" onclick="cancelEditProduit()">Annuler modification</button>
+    </div>
+
+    <div class="panel">
+      <h2>📋 Liste des articles</h2>
+      <div class="filter-bar">
+        <select id="filterCategorie" onchange="renderProduits()">
+          <option value="">Toutes catégories</option>
+        </select>
+        <input id="searchProduit" placeholder="Rechercher un article..." style="max-width:220px" oninput="renderProduits()">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="text-align:right">Article</th>
+              <th>Catégorie</th>
+              <th>Stock actuel</th>
+              <th>Prix unitaire</th>
+              <th>Valeur stock</th>
+              <th>État</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="prodTableBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="prodEmpty" style="display:none;">Aucun article pour le moment. Ajoutez votre premier article ci-dessus.</div>
+    </div>
+  </section>
+
+  <!-- APPROVISIONNEMENT -->
+  <section class="view" id="view-appro">
+
+    <div class="voice-panel">
+      <h2 style="margin-top:0; color:var(--green-dark);">🎤 Dictée vocale rapide</h2>
+      <p style="font-size:0.82rem; color:var(--muted); margin:0 0 10px;">Dites par exemple : « cinq kilos de sucre à dix dirhams, deux litres d'huile, un paquet de thé » — tout d'un coup.</p>
+      <label style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; margin-bottom:10px; cursor:pointer;">
+        <input type="checkbox" id="approContinuMode" checked style="width:auto;"> 🔁 Mode continu (plusieurs articles, sans clic)
+      </label>
+      <div style="display:flex; gap:14px; justify-content:center; align-items:center;">
+        <button class="big-mic" id="micQuickAppro" onclick="toggleQuickVoiceAppro()" title="Dictée du navigateur">🎤</button>
+        <button class="big-mic" id="micGroqAppro" style="background:#6a3fd1;" onclick="toggleGroqVoiceAppro()" title="Dictée IA Groq — meilleure reconnaissance arabe/darija">🤖</button>
+      </div>
+      <p style="font-size:0.72rem; color:var(--muted); margin:8px 0 0;">🎤 = reconnaissance du navigateur &nbsp;|&nbsp; 🤖 = dictée par IA (Groq Whisper, recommandé pour l'arabe/darija — appuyez pour parler, appuyez à nouveau pour arrêter et transcrire)</p>
+      <div class="voice-result" id="quickVoiceApproResult"></div>
+    </div>
+
+    <div class="scan-panel">
+      <h2 style="margin-top:0; color:var(--orange);">📷 Scanner un ticket / bon de commande</h2>
+      <p style="font-size:0.82rem; color:var(--muted); margin:0 0 10px;">Prenez une photo du ticket de caisse ou de la liste manuscrite — le texte sera extrait automatiquement.</p>
+
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:10px;">
+        <label class="file-btn" style="background:var(--orange);">
+          🔍 OCR classique (texte imprimé)
+          <input type="file" accept="image/*" capture="environment" style="display:none" onchange="scanTicket(this.files[0])">
+        </label>
+        <label class="file-btn" style="background:#6a3fd1;">
+          🤖 Analyser avec l'IA (manuscrit)
+          <input type="file" accept="image/*" capture="environment" style="display:none" onchange="analyzeWithGroqVision(this.files[0])">
+        </label>
+      </div>
+      <label style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; margin-bottom:6px; cursor:pointer;">
+        <input type="checkbox" id="scanHandwritingMode" style="width:auto;"> ✍️ Mode manuscrit (améliore l'OCR classique)
+      </label>
+
+      <p style="font-size:0.7rem; color:var(--muted); text-align:center; margin:4px 0 0;">🔒 La clé API Groq est gardée sur le serveur (variable Railway), jamais dans ce navigateur.</p>
+
+      <img id="scanPreview">
+      <div class="progress-bar" id="scanProgress"><div class="fill" id="scanProgressFill"></div></div>
+      <div class="scan-status" id="scanStatus"></div>
+      <textarea class="scan-text" id="scanText" placeholder="Le texte extrait apparaîtra ici — vous pouvez le corriger si besoin." oninput="document.getElementById('approNote').value=this.value.slice(0,120)"></textarea>
+    </div>
+
+    <div class="panel" id="approQueueWrap" style="display:none;">
+      <h2>🗂️ Articles détectés — à valider</h2>
+      <div id="approQueueList"></div>
+      <div style="background:var(--green-light); border-radius:10px; padding:10px 12px; margin-top:10px;">
+        <div class="grid-2" style="margin:0;">
+          <div>
+            <label>Fournisseur *</label>
+            <input id="approQueueFournisseur" placeholder="ex: Marché, Hanout Hajj...">
+          </div>
+          <div>
+            <label>N° de commande</label>
+            <input id="approQueueNumero" readonly style="background:#eee; font-weight:bold; text-align:center;">
+          </div>
+        </div>
+        <div style="text-align:center; font-size:1rem; font-weight:bold; color:var(--green-dark); margin-top:8px;">
+          💰 Total : <span id="approQueueTotal">0.00</span> DH
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:10px; justify-content:center;">
+        <button class="primary" style="margin-top:0;" onclick="validateApproQueue()">✅ Valider et enregistrer tout (<span id="approQueueCount">0</span>)</button>
+        <button class="ghost danger" onclick="clearApproQueue()">🗑️ Vider la liste</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>🚚 Enregistrer un approvisionnement / commande</h2>
+      <div class="grid-2">
+        <div>
+          <label>Article</label>
+          <select id="approProduit"></select>
+        </div>
+        <div>
+          <label>Date</label>
+          <input id="approDate" type="date">
+        </div>
+        <div>
+          <label>Quantité reçue</label>
+          <input id="approQte" type="number" step="0.01" min="0" placeholder="0">
+        </div>
+        <div>
+          <label>Prix d'achat unitaire (DH)</label>
+          <input id="approPrix" type="number" step="0.01" min="0" placeholder="0.00">
+        </div>
+        <div>
+          <label>Fournisseur (optionnel)</label>
+          <input id="approFournisseur" placeholder="ex: Marché, Hanout Hajj...">
+        </div>
+        <div>
+          <label>Note (optionnel)</label>
+          <div class="input-row">
+            <input id="approNote" placeholder="ex: commande mensuelle">
+            <button type="button" class="mic-btn" id="micApproNote" onclick="toggleVoiceField('micApproNote','approNote')" title="Dicter la note">🎤</button>
+          </div>
+        </div>
+      </div>
+      <button class="primary" onclick="enregistrerAppro()">✅ Enregistrer l'entrée en stock</button>
+    </div>
+
+    <div class="panel">
+      <h2>📜 Derniers approvisionnements</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="text-align:right">Article</th><th>Date</th><th>Qté</th><th>Prix unit.</th><th>Total</th><th>Fournisseur</th><th>N° commande</th><th></th></tr></thead>
+          <tbody id="approTableBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="approEmpty" style="display:none;">Aucun approvisionnement enregistré.</div>
+    </div>
+  </section>
+
+  <!-- CONSOMMATION -->
+  <section class="view" id="view-conso">
+
+    <div class="voice-panel">
+      <h2 style="margin-top:0; color:var(--green-dark);">🎤 Dictée vocale rapide</h2>
+      <p style="font-size:0.82rem; color:var(--muted); margin:0 0 10px;">Dites par exemple : « deux kilos de tomate, un litre d'huile, trois oeufs » — tout d'un coup.</p>
+      <label style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; margin-bottom:10px; cursor:pointer;">
+        <input type="checkbox" id="consoContinuMode" checked style="width:auto;"> 🔁 Mode continu (plusieurs articles, sans clic)
+      </label>
+      <button class="big-mic" id="micQuickConso" onclick="toggleQuickVoiceConso()">🎤</button>
+      <div class="voice-result" id="quickVoiceResult"></div>
+      <div id="consoQueueWrap" style="display:none; margin-top:14px; text-align:right;">
+        <div id="consoQueueList"></div>
+        <div style="display:flex; gap:8px; margin-top:10px; justify-content:center;">
+          <button class="primary" style="margin-top:0;" onclick="validateConsoQueue()">✅ Valider et enregistrer tout (<span id="consoQueueCount">0</span>)</button>
+          <button class="ghost danger" onclick="clearConsoQueue()">🗑️ Vider la liste</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>🍳 Enregistrer une consommation</h2>
+      <div class="grid-2">
+        <div>
+          <label>Article</label>
+          <select id="consoProduit"></select>
+        </div>
+        <div>
+          <label>Date</label>
+          <input id="consoDate" type="date">
+        </div>
+        <div>
+          <label>Quantité consommée</label>
+          <input id="consoQte" type="number" step="0.01" min="0" placeholder="0">
+        </div>
+        <div>
+          <label>Note (optionnel)</label>
+          <div class="input-row">
+            <input id="consoNote" placeholder="ex: déjeuner, invité...">
+            <button type="button" class="mic-btn" id="micConsoNote" onclick="toggleVoiceField('micConsoNote','consoNote')" title="Dicter la note">🎤</button>
+          </div>
+        </div>
+      </div>
+      <button class="primary" onclick="enregistrerConso()">✅ Enregistrer la sortie de stock</button>
+    </div>
+
+    <div class="panel">
+      <h2>📜 Dernières consommations</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="text-align:right">Article</th><th>Date</th><th>Qté</th><th>Note</th><th></th></tr></thead>
+          <tbody id="consoTableBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="consoEmpty" style="display:none;">Aucune consommation enregistrée.</div>
+    </div>
+  </section>
+
+  <!-- HISTORIQUE -->
+  <section class="view" id="view-historique">
+    <div class="panel">
+      <h2>🧾 Historique complet des mouvements</h2>
+      <div class="filter-bar">
+        <select id="histType" onchange="renderHistorique()">
+          <option value="">Tous les mouvements</option>
+          <option value="appro">Approvisionnements</option>
+          <option value="conso">Consommations</option>
+        </select>
+        <select id="histProduit" onchange="renderHistorique()">
+          <option value="">Tous les articles</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="text-align:right">Type</th><th>Article</th><th>Date</th><th>Qté</th><th>Prix</th><th>Note</th></tr></thead>
+          <tbody id="histTableBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="histEmpty" style="display:none;">Aucun mouvement enregistré.</div>
+    </div>
+  </section>
+
+</main>
+
+<footer>Les données sont enregistrées uniquement dans ce navigateur (stockage local).</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============== DATA LAYER ============== */
+const STORAGE_KEY = "hanout_stock_data_v1";
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){ console.warn("Lecture stockage impossible", e); }
+  return { produits: [], appros: [], consos: [] };
+}
+function saveData(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+  catch(e){ console.warn("Sauvegarde impossible", e); }
+}
+
+let data = loadData();
+if(!data.commandeCounter) data.commandeCounter = 0;
+
+function peekNextCommandeNumero(){
+  return 'CMD-' + String(data.commandeCounter + 1).padStart(4, '0');
+}
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function fmt(n){ return (Math.round(n*100)/100).toLocaleString('fr-FR'); }
+function fmtMoney(n){ return fmt(n) + " DH"; }
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ============== NAVIGATION ============== */
+document.querySelectorAll('nav button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    if(btn.dataset.view === 'dashboard') renderDashboard();
+    if(btn.dataset.view === 'historique') renderHistorique();
+  });
+});
+
+document.getElementById('dateNow').textContent = new Date().toLocaleDateString('fr-FR', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+document.getElementById('approDate').value = todayStr();
+document.getElementById('consoDate').value = todayStr();
+
+/* ============== PRODUITS ============== */
+function getProduit(id){ return data.produits.find(p=>p.id===id); }
+
+function saveProduit(){
+  const nom = document.getElementById('prodNom').value.trim();
+  const categorie = document.getElementById('prodCategorie').value.trim() || "Autre";
+  const unite = document.getElementById('prodUnite').value;
+  const prix = parseFloat(document.getElementById('prodPrix').value) || 0;
+  const stockInit = parseFloat(document.getElementById('prodStockInit').value) || 0;
+  const seuil = parseFloat(document.getElementById('prodSeuil').value) || 0;
+  const editId = document.getElementById('prodEditId').value;
+
+  if(!nom){ showToast("⚠️ Merci d'indiquer un nom d'article"); return; }
+
+  if(editId){
+    const p = getProduit(editId);
+    p.nom = nom; p.categorie = categorie; p.unite = unite; p.prix = prix; p.seuil = seuil;
+    showToast("✅ Article modifié");
+    cancelEditProduit();
+  } else {
+    data.produits.push({
+      id: uid(), nom, categorie, unite, prix, seuil,
+      stock: stockInit
+    });
+    showToast("✅ Article ajouté");
+  }
+  saveData();
+  clearProdForm();
+  renderProduits();
+  fillProduitSelects();
+}
+
+function clearProdForm(){
+  document.getElementById('prodNom').value='';
+  document.getElementById('prodCategorie').value='';
+  document.getElementById('prodPrix').value='';
+  document.getElementById('prodStockInit').value='';
+  document.getElementById('prodSeuil').value='';
+}
+
+function editProduit(id){
+  const p = getProduit(id);
+  if(!p) return;
+  document.getElementById('prodEditId').value = id;
+  document.getElementById('prodNom').value = p.nom;
+  document.getElementById('prodCategorie').value = p.categorie;
+  document.getElementById('prodUnite').value = p.unite;
+  document.getElementById('prodPrix').value = p.prix;
+  document.getElementById('prodSeuil').value = p.seuil;
+  document.getElementById('prodStockInit').style.display = 'none';
+  document.getElementById('prodStockInit').previousElementSibling.style.display = 'none';
+  document.getElementById('prodFormTitle').textContent = '✏️ Modifier : ' + p.nom;
+  document.getElementById('cancelEditBtn').style.display = 'inline-block';
+  document.querySelector('[data-view="produits"]').click();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function cancelEditProduit(){
+  document.getElementById('prodEditId').value='';
+  document.getElementById('prodStockInit').style.display='';
+  document.getElementById('prodStockInit').previousElementSibling.style.display='';
+  document.getElementById('prodFormTitle').textContent = '➕ Ajouter un article';
+  document.getElementById('cancelEditBtn').style.display='none';
+  clearProdForm();
+}
+
+function deleteProduit(id){
+  if(!confirm("Supprimer cet article et tout son historique ?")) return;
+  data.produits = data.produits.filter(p=>p.id!==id);
+  data.appros = data.appros.filter(a=>a.produitId!==id);
+  data.consos = data.consos.filter(c=>c.produitId!==id);
+  saveData();
+  renderProduits();
+  fillProduitSelects();
+  renderDashboard();
+  showToast("🗑️ Article supprimé");
+}
+
+function stockState(p){
+  if(p.stock <= 0) return {label:"Épuisé", cls:"empty"};
+  if(p.seuil && p.stock <= p.seuil) return {label:"Faible", cls:"low"};
+  return {label:"OK", cls:"ok"};
+}
+
+function renderProduits(){
+  const filterCat = document.getElementById('filterCategorie');
+  const currentFilter = filterCat.value;
+  const cats = [...new Set(data.produits.map(p=>p.categorie))].sort();
+  filterCat.innerHTML = '<option value="">Toutes catégories</option>' + cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  filterCat.value = currentFilter;
+
+  const search = document.getElementById('searchProduit').value.toLowerCase();
+  const tbody = document.getElementById('prodTableBody');
+  let list = data.produits.slice().sort((a,b)=>a.nom.localeCompare(b.nom));
+  if(currentFilter) list = list.filter(p=>p.categorie===currentFilter);
+  if(search) list = list.filter(p=>p.nom.toLowerCase().includes(search));
+
+  document.getElementById('prodEmpty').style.display = list.length? 'none':'block';
+  tbody.innerHTML = list.map(p=>{
+    const st = stockState(p);
+    return `<tr>
+      <td style="text-align:right; font-weight:600;">${esc(p.nom)}</td>
+      <td><span class="tag-cat">${esc(p.categorie)}</span></td>
+      <td>${fmt(p.stock)} ${esc(p.unite)}</td>
+      <td>${fmtMoney(p.prix)}</td>
+      <td>${fmtMoney(p.stock*p.prix)}</td>
+      <td><span class="badge ${st.cls}">${st.label}</span></td>
+      <td><div class="row-actions">
+        <button class="ghost" onclick="editProduit('${p.id}')">✏️</button>
+        <button class="ghost danger" onclick="deleteProduit('${p.id}')">🗑️</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function fillProduitSelects(){
+  const sorted = data.produits.slice().sort((a,b)=>a.nom.localeCompare(b.nom));
+  const opts = sorted.map(p=>`<option value="${p.id}">${esc(p.nom)} (${fmt(p.stock)} ${esc(p.unite)})</option>`).join('');
+  const optsPlain = sorted.map(p=>`<option value="${p.id}">${esc(p.nom)}</option>`).join('');
+
+  document.getElementById('approProduit').innerHTML = opts || '<option value="">Aucun article — ajoutez-en un d\'abord</option>';
+  document.getElementById('consoProduit').innerHTML = opts || '<option value="">Aucun article — ajoutez-en un d\'abord</option>';
+  document.getElementById('histProduit').innerHTML = '<option value="">Tous les articles</option>' + optsPlain;
+}
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ============== APPROVISIONNEMENT ============== */
+function enregistrerAppro(){
+  const produitId = document.getElementById('approProduit').value;
+  const date = document.getElementById('approDate').value || todayStr();
+  const qte = parseFloat(document.getElementById('approQte').value);
+  const prix = parseFloat(document.getElementById('approPrix').value);
+  const fournisseur = document.getElementById('approFournisseur').value.trim();
+  const note = document.getElementById('approNote').value.trim();
+
+  if(!produitId){ showToast("⚠️ Sélectionnez un article"); return; }
+  if(!qte || qte<=0){ showToast("⚠️ Indiquez une quantité valide"); return; }
+
+  const p = getProduit(produitId);
+  p.stock += qte;
+  if(!isNaN(prix) && prix>0) p.prix = prix;
+
+  data.appros.push({ id:uid(), produitId, date, qte, prix: (!isNaN(prix)?prix:p.prix), fournisseur, note });
+  saveData();
+
+  document.getElementById('approQte').value='';
+  document.getElementById('approPrix').value='';
+  document.getElementById('approFournisseur').value='';
+  document.getElementById('approNote').value='';
+
+  renderProduits();
+  fillProduitSelects();
+  renderAppros();
+  showToast(`✅ ${fmt(qte)} ${p.unite} de ${p.nom} ajouté au stock`);
+}
+
+function renderAppros(){
+  const tbody = document.getElementById('approTableBody');
+  const list = data.appros.slice().sort((a,b)=> b.date.localeCompare(a.date)).slice(0,30);
+  document.getElementById('approEmpty').style.display = list.length? 'none':'block';
+  tbody.innerHTML = list.map(a=>{
+    const p = getProduit(a.produitId);
+    if(!p) return '';
+    return `<tr>
+      <td style="text-align:right; font-weight:600;">${esc(p.nom)}</td>
+      <td>${formatDate(a.date)}</td>
+      <td>${fmt(a.qte)} ${esc(p.unite)}</td>
+      <td>${fmtMoney(a.prix)}</td>
+      <td>${fmtMoney(a.qte*a.prix)}</td>
+      <td>${esc(a.fournisseur||'—')}</td>
+      <td>${esc(a.numero||'—')}</td>
+      <td><button class="ghost danger" onclick="deleteAppro('${a.id}')">🗑️</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function deleteAppro(id){
+  const mov = data.appros.find(a=>a.id===id);
+  if(!mov) return;
+  if(!confirm("Annuler cet approvisionnement ? Le stock sera recalculé.")) return;
+  const p = getProduit(mov.produitId);
+  if(p) p.stock -= mov.qte;
+  data.appros = data.appros.filter(a=>a.id!==id);
+  saveData();
+  renderProduits(); fillProduitSelects(); renderAppros();
+  showToast("🗑️ Approvisionnement annulé");
+}
+
+/* ============== CONSOMMATION ============== */
+function enregistrerConso(){
+  const produitId = document.getElementById('consoProduit').value;
+  const date = document.getElementById('consoDate').value || todayStr();
+  const qte = parseFloat(document.getElementById('consoQte').value);
+  const note = document.getElementById('consoNote').value.trim();
+
+  if(!produitId){ showToast("⚠️ Sélectionnez un article"); return; }
+  if(!qte || qte<=0){ showToast("⚠️ Indiquez une quantité valide"); return; }
+
+  const p = getProduit(produitId);
+  if(qte > p.stock){
+    if(!confirm(`Le stock actuel de ${p.nom} est ${fmt(p.stock)} ${p.unite}. Continuer quand même (stock négatif) ?`)) return;
+  }
+  p.stock -= qte;
+
+  data.consos.push({ id:uid(), produitId, date, qte, note });
+  saveData();
+
+  document.getElementById('consoQte').value='';
+  document.getElementById('consoNote').value='';
+
+  renderProduits();
+  fillProduitSelects();
+  renderConsos();
+  showToast(`✅ Sortie de ${fmt(qte)} ${p.unite} (${p.nom}) enregistrée`);
+}
+
+function renderConsos(){
+  const tbody = document.getElementById('consoTableBody');
+  const list = data.consos.slice().sort((a,b)=> b.date.localeCompare(a.date)).slice(0,30);
+  document.getElementById('consoEmpty').style.display = list.length? 'none':'block';
+  tbody.innerHTML = list.map(c=>{
+    const p = getProduit(c.produitId);
+    if(!p) return '';
+    return `<tr>
+      <td style="text-align:right; font-weight:600;">${esc(p.nom)}</td>
+      <td>${formatDate(c.date)}</td>
+      <td>${fmt(c.qte)} ${esc(p.unite)}</td>
+      <td>${esc(c.note||'—')}</td>
+      <td><button class="ghost danger" onclick="deleteConso('${c.id}')">🗑️</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function deleteConso(id){
+  const mov = data.consos.find(c=>c.id===id);
+  if(!mov) return;
+  if(!confirm("Annuler cette consommation ? Le stock sera recalculé.")) return;
+  const p = getProduit(mov.produitId);
+  if(p) p.stock += mov.qte;
+  data.consos = data.consos.filter(c=>c.id!==id);
+  saveData();
+  renderProduits(); fillProduitSelects(); renderConsos();
+  showToast("🗑️ Consommation annulée");
+}
+
+/* ============== HISTORIQUE ============== */
+function formatDate(d){
+  const dt = new Date(d+'T00:00:00');
+  if(isNaN(dt)) return d;
+  return dt.toLocaleDateString('fr-FR', {day:'2-digit', month:'2-digit', year:'numeric'});
+}
+
+function renderHistorique(){
+  fillProduitSelects();
+  const type = document.getElementById('histType').value;
+  const prodFilter = document.getElementById('histProduit').value;
+
+  let rows = [];
+  if(type !== 'conso'){
+    data.appros.forEach(a=> rows.push({type:'appro', ...a}));
+  }
+  if(type !== 'appro'){
+    data.consos.forEach(c=> rows.push({type:'conso', ...c}));
+  }
+  if(prodFilter) rows = rows.filter(r=>r.produitId===prodFilter);
+  rows.sort((a,b)=> b.date.localeCompare(a.date));
+
+  const tbody = document.getElementById('histTableBody');
+  document.getElementById('histEmpty').style.display = rows.length? 'none':'block';
+  tbody.innerHTML = rows.map(r=>{
+    const p = getProduit(r.produitId);
+    if(!p) return '';
+    const isAppro = r.type==='appro';
+    return `<tr>
+      <td style="text-align:right;"><span class="badge ${isAppro?'ok':'low'}">${isAppro? '🚚 Entrée':'🍳 Sortie'}</span></td>
+      <td>${esc(p.nom)}</td>
+      <td>${formatDate(r.date)}</td>
+      <td>${fmt(r.qte)} ${esc(p.unite)}</td>
+      <td>${isAppro? fmtMoney(r.prix) : '—'}</td>
+      <td>${esc(r.note || r.fournisseur || '—')}</td>
+    </tr>`;
+  }).join('');
+}
+
+/* ============== DASHBOARD / STATS ============== */
+function startOfWeek(d){
+  const dt = new Date(d+'T00:00:00');
+  const day = (dt.getDay()+6)%7; // lundi=0
+  dt.setDate(dt.getDate()-day);
+  return dt;
+}
+function weekKey(d){
+  const s = startOfWeek(d);
+  return s.toISOString().slice(0,10);
+}
+function monthKey(d){ return d.slice(0,7); }
+
+function renderDashboard(){
+  const totalArticles = data.produits.length;
+  const valeurStock = data.produits.reduce((s,p)=> s + p.stock*p.prix, 0);
+  const lowCount = data.produits.filter(p=> p.seuil && p.stock<=p.seuil && p.stock>0).length;
+  const emptyCount = data.produits.filter(p=> p.stock<=0).length;
+
+  const now = new Date();
+  const weekStart = startOfWeek(todayStr());
+  const consoThisWeek = data.consos.filter(c=> new Date(c.date+'T00:00:00') >= weekStart)
+    .reduce((s,c)=>{ const p=getProduit(c.produitId); return s + (p? c.qte*p.prix : 0); },0);
+
+  const monthPrefix = todayStr().slice(0,7);
+  const consoThisMonth = data.consos.filter(c=> c.date.startsWith(monthPrefix))
+    .reduce((s,c)=>{ const p=getProduit(c.produitId); return s + (p? c.qte*p.prix : 0); },0);
+
+  document.getElementById('statCards').innerHTML = `
+    <div class="stat-card">
+      <div class="label">📦 Articles suivis</div>
+      <div class="value">${totalArticles}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">💰 Valeur totale du stock</div>
+      <div class="value">${fmtMoney(valeurStock)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">🍳 Conso. cette semaine</div>
+      <div class="value">${fmtMoney(consoThisWeek)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">📅 Conso. ce mois</div>
+      <div class="value">${fmtMoney(consoThisMonth)}</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="label">⚠️ Stock faible</div>
+      <div class="value">${lowCount}</div>
+    </div>
+    <div class="stat-card red">
+      <div class="label">❌ Stock épuisé</div>
+      <div class="value">${emptyCount}</div>
+    </div>
+  `;
+
+  renderLowStockTable();
+  renderWeekChart();
+  renderMonthChart();
+}
+
+function renderLowStockTable(){
+  const list = data.produits.filter(p=> p.stock<=0 || (p.seuil && p.stock<=p.seuil))
+    .sort((a,b)=> a.stock - b.stock);
+  const wrap = document.getElementById('lowStockTable');
+  if(!list.length){
+    wrap.innerHTML = '<div class="empty-state">Tous les stocks sont à un niveau correct 👍</div>';
+    return;
+  }
+  wrap.innerHTML = `<table>
+    <thead><tr><th style="text-align:right">Article</th><th>Stock actuel</th><th>Seuil</th><th>État</th></tr></thead>
+    <tbody>
+    ${list.map(p=>{
+      const st = stockState(p);
+      return `<tr><td style="text-align:right; font-weight:600;">${esc(p.nom)}</td><td>${fmt(p.stock)} ${esc(p.unite)}</td><td>${fmt(p.seuil||0)} ${esc(p.unite)}</td><td><span class="badge ${st.cls}">${st.label}</span></td></tr>`;
+    }).join('')}
+    </tbody></table>`;
+}
+
+let weekChartInstance, monthChartInstance;
+
+function last8WeekKeys(){
+  const keys = [];
+  const start = startOfWeek(todayStr());
+  for(let i=7;i>=0;i--){
+    const d = new Date(start);
+    d.setDate(d.getDate() - i*7);
+    keys.push(d.toISOString().slice(0,10));
+  }
+  return keys;
+}
+function last12MonthKeys(){
+  const keys = [];
+  const now = new Date();
+  for(let i=11;i>=0;i--){
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    keys.push(d.toISOString().slice(0,7));
+  }
+  return keys;
+}
+
+function renderWeekChart(){
+  const keys = last8WeekKeys();
+  const totals = keys.map(k=>0);
+  data.consos.forEach(c=>{
+    const p = getProduit(c.produitId);
+    if(!p) return;
+    const wk = weekKey(c.date);
+    const idx = keys.indexOf(wk);
+    if(idx>=0) totals[idx] += c.qte*p.prix;
+  });
+  const labels = keys.map(k=>{
+    const d = new Date(k+'T00:00:00');
+    return 'Sem. ' + d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+  });
+
+  const ctx = document.getElementById('chartWeek').getContext('2d');
+  if(weekChartInstance) weekChartInstance.destroy();
+  weekChartInstance = new Chart(ctx, {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Consommation (DH)', data: totals, backgroundColor:'#2e7d32', borderRadius:6 }]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{ y:{ beginAtZero:true } }
+    }
+  });
+}
+
+function renderMonthChart(){
+  const keys = last12MonthKeys();
+  const totals = keys.map(k=>0);
+  data.consos.forEach(c=>{
+    const p = getProduit(c.produitId);
+    if(!p) return;
+    const mk = monthKey(c.date);
+    const idx = keys.indexOf(mk);
+    if(idx>=0) totals[idx] += c.qte*p.prix;
+  });
+  const labels = keys.map(k=>{
+    const d = new Date(k+'-01T00:00:00');
+    return d.toLocaleDateString('fr-FR',{month:'short', year:'2-digit'});
+  });
+
+  const ctx = document.getElementById('chartMonth').getContext('2d');
+  if(monthChartInstance) monthChartInstance.destroy();
+  monthChartInstance = new Chart(ctx, {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Consommation (DH)', data: totals, backgroundColor:'#ef6c00', borderRadius:6 }]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{ y:{ beginAtZero:true } }
+    }
+  });
+}
+
+/* ============== RECONNAISSANCE VOCALE (Voix → Texte) ============== */
+const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+let currentRecognition = null;
+let manualStopVoice = false;
+
+function getVoiceLang(){ return localStorage.getItem('voiceLang') || 'fr-FR'; }
+function setVoiceLang(lang){
+  localStorage.setItem('voiceLang', lang);
+  showToast("🌐 Langue de dictée : " + document.getElementById('voiceLangSelect').selectedOptions[0].textContent.replace('🎤 ',''));
+}
+(function initVoiceLangSelect(){
+  const sel = document.getElementById('voiceLangSelect');
+  if(sel) sel.value = getVoiceLang();
+})();
+
+function isArabicLang(){ return getVoiceLang().startsWith('ar'); }
+function isEnglishLang(){ return getVoiceLang().startsWith('en'); }
+function applyVoiceDir(el){ el.dir = isArabicLang() ? 'rtl' : 'ltr'; el.style.textAlign = isArabicLang() ? 'center' : 'center'; }
+
+const VOICE_MSG = {
+  listening: { fr:'🎧 Écoute en cours...', ar:'🎧 جاري الاستماع...', en:'🎧 Listening...' },
+  micDenied: { fr:'⚠️ Accès au micro refusé par le navigateur', ar:'⚠️ تم رفض الوصول إلى الميكروفون', en:'⚠️ Microphone access denied' },
+  recoError: { fr:'⚠️ Erreur de reconnaissance vocale', ar:'⚠️ خطأ في التعرف على الصوت', en:'⚠️ Voice recognition error' },
+  notSupported: { fr:"⚠️ La dictée vocale n'est pas supportée par ce navigateur (essayez Chrome)", ar:'⚠️ هذا المتصفح لا يدعم الإملاء الصوتي (جرب Chrome)', en:'⚠️ Voice dictation is not supported by this browser (try Chrome)' },
+  noSpeech: { fr:"🔇 Aucune parole détectée — rapprochez-vous du micro et réessayez", ar:'🔇 لم يتم رصد أي صوت — اقترب من الميكروفون وأعد المحاولة', en:'🔇 No speech detected — move closer to the mic and try again' },
+  manualAdd: { fr:"ℹ️ Utilisez le menu de votre navigateur : « Ajouter à l'écran d'accueil »", ar:'ℹ️ استخدم قائمة المتصفح: «إضافة إلى الشاشة الرئيسية»', en:'ℹ️ Use your browser menu: "Add to Home Screen"' },
+  consoUnderstood: (qte,unite,nom)=>({ fr:`✅ Compris : ${fmt(qte)} ${unite} de "${nom}". Vérifiez puis cliquez "Enregistrer".`, ar:`✅ تم الفهم: ${fmt(qte)} ${unite} من "${nom}". تحقق ثم اضغط "تسجيل".`, en:`✅ Understood: ${fmt(qte)} ${unite} of "${nom}". Check then click "Save".` }),
+  consoQueued: (qte,unite,nom)=>({ fr:`Ajouté à la liste : ${fmt(qte)} ${unite} de "${nom}" — à valider ci-dessous.`, ar:`أُضيف إلى القائمة: ${fmt(qte)} ${unite} من "${nom}" — بانتظار التأكيد أدناه.`, en:`Added to list: ${fmt(qte)} ${unite} of "${nom}" — waiting for validation below.` }),
+  consoProduitOnly: (nom)=>({ fr:`🔸 Article reconnu : "${nom}". Quantité non comprise — veuillez la saisir.`, ar:`🔸 تم التعرف على المنتج: "${nom}". لم يتم فهم الكمية — الرجاء إدخالها.`, en:`🔸 Item recognized: "${nom}". Quantity not understood — please enter it.` }),
+  notUnderstood: (t)=>({ fr:`❓ Phrase entendue : "${t}" — article non reconnu, choisissez-le manuellement.`, ar:`❓ الجملة المسموعة: "${t}" — لم يتم التعرف على المنتج، اختره يدويًا.`, en:`❓ Heard: "${t}" — item not recognized, please choose it manually.` }),
+  approUnderstood: (parts)=>({ fr:`✅ Compris : ${parts.fr.join(', ')}. Vérifiez puis cliquez "Enregistrer l'entrée en stock".`, ar:`✅ تم الفهم: ${parts.ar.join('، ')}. تحقق ثم اضغط "تسجيل الدخول للمخزون".`, en:`✅ Understood: ${parts.en.join(', ')}. Check then click "Save stock entry".` }),
+  approQueued: (parts)=>({ fr:`Ajouté à la liste : ${parts.fr.join(', ')} — à valider ci-dessous.`, ar:`أُضيف إلى القائمة: ${parts.ar.join('، ')} — بانتظار التأكيد أدناه.`, en:`Added to list: ${parts.en.join(', ')} — waiting for validation below.` }),
+  approNotUnderstood: (t)=>({ fr:`❓ Phrase entendue : "${t}" — non reconnue, remplissez manuellement.`, ar:`❓ الجملة المسموعة: "${t}" — لم يتم التعرف عليها، املأ الحقول يدويًا.`, en:`❓ Heard: "${t}" — not recognized, please fill manually.` }),
+  noProducts: { fr:"⚠️ Ajoutez d'abord vos articles dans l'onglet « Articles » pour que la dictée puisse les reconnaître.", ar:'⚠️ أضف أولاً منتجاتك في تبويب «المنتجات» حتى يتمكن التعرف الصوتي من التعرف عليها.', en:'⚠️ First add your items in the "Articles" tab so voice dictation can recognize them.' }
+};
+function tMsg(entry){
+  const r = typeof entry === 'function' ? entry : ()=>entry;
+  return entry;
+}
+function pickLang(obj){
+  return isArabicLang() ? obj.ar : (isEnglishLang() ? obj.en : obj.fr);
+}
+
+function voiceSupported(){
+  if(!SpeechRecognitionAPI){
+    showToast(pickLang(VOICE_MSG.notSupported));
+    return false;
+  }
+  return true;
+}
+
+/* Dictée simple vers un champ texte (note) */
+function toggleVoiceField(btnId, fieldId){
+  if(!voiceSupported()) return;
+  const btn = document.getElementById(btnId);
+  if(currentRecognition){
+    currentRecognition.stop();
+    return;
+  }
+  const rec = new SpeechRecognitionAPI();
+  rec.lang = getVoiceLang();
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.maxAlternatives = 1;
+  currentRecognition = rec;
+  btn.classList.add('listening');
+  const field = document.getElementById(fieldId);
+  const baseValue = field.value ? field.value + ' ' : '';
+  let gotResult = false;
+
+  rec.onresult = (e)=>{
+    gotResult = true;
+    let transcript = '';
+    for(let i=0;i<e.results.length;i++){ transcript += e.results[i][0].transcript; }
+    field.value = baseValue + transcript;
+  };
+  rec.onerror = (e)=>{
+    if(e.error === 'not-allowed') showToast(pickLang(VOICE_MSG.micDenied));
+    else if(e.error === 'no-speech') showToast(pickLang(VOICE_MSG.noSpeech));
+    else showToast(pickLang(VOICE_MSG.recoError));
+  };
+  rec.onend = ()=>{
+    btn.classList.remove('listening');
+    currentRecognition = null;
+    if(!gotResult) showToast(pickLang(VOICE_MSG.noSpeech));
+  };
+  try{ rec.start(); }
+  catch(err){ btn.classList.remove('listening'); currentRecognition=null; showToast(pickLang(VOICE_MSG.recoError)); }
+}
+
+/* Dictée rapide "intelligente" pour la consommation : ex "2 kilos de tomate" */
+const NUM_MOTS = {
+  // Français
+  'un':1,'une':1,'deux':2,'trois':3,'quatre':4,'cinq':5,'six':6,'sept':7,'huit':8,'neuf':9,'dix':10,
+  'onze':11,'douze':12,'quinze':15,'vingt':20,'demi':0.5,
+  // English
+  'one':1,'two':2,'three':3,'four':4,'five':5,'six_en':6,'seven':7,'eight':8,'nine':9,'ten':10,'half':0.5,
+  // Darija / Arabe (latin & translittéré)
+  'wahed':1,'wahda':1,'واحد':1,'واحدة':1,
+  'jouj':2,'zouj':2,'جوج':2,'اثنين':2,
+  'tlata':3,'thlata':3,'تلاتة':3,'ثلاثة':3,
+  'rbaa':4,'arbaa':4,'ربعة':4,'أربعة':4,
+  'khamsa':5,'خمسة':5,
+  'setta':6,'ستة':6,
+  'sebaa':7,'سبعة':7,
+  'tmenya':8,'ثمانية':8,
+  'tessoud':9,'تسعة':9,
+  'achra':10,'عشرة':10,
+  'noss':0.5,'نص':0.5
+};
+const UNITE_MOTS = {
+  // Français
+  'kilo':'kg','kilos':'kg','kg':'kg',
+  'gramme':'g','grammes':'g','g':'g',
+  'litre':'L','litres':'L','l':'L',
+  'ml':'ml','millilitre':'ml',
+  'piece':'pièce','pièce':'pièce','pièces':'pièce','pieces':'pièce',
+  'paquet':'paquet','paquets':'paquet',
+  'boite':'boîte','boîte':'boîte','boites':'boîte',
+  // English
+  'kilogram':'kg','kilograms':'kg','gram':'g','grams':'g',
+  'liter':'L','liters':'L','litre_en':'L','piece':'pièce','pieces':'pièce',
+  'packet':'paquet','box':'boîte',
+  // Darija / Arabe
+  'kilu':'kg','كيلو':'kg',
+  'litro':'L','لتر':'L',
+  'habba':'pièce','حبة':'pièce',
+  'kis':'paquet','كيس':'paquet',
+  'bakia':'boîte','علبة':'boîte'
+};
+
+function parseVoiceQuantity(text){
+  const t = text.toLowerCase().trim();
+  let qte = null, unite = null, reste = t;
+
+  // nombre chiffré (ex: "2.5 kg tomate")
+  const numMatch = t.match(/(\d+[.,]?\d*)/);
+  if(numMatch){
+    qte = parseFloat(numMatch[1].replace(',','.'));
+    reste = t.replace(numMatch[1], ' ');
+  } else {
+    // nombre en toutes lettres
+    for(const [mot,val] of Object.entries(NUM_MOTS)){
+      const re = new RegExp('\\b'+mot+'\\b');
+      if(re.test(t)){ qte = val; reste = t.replace(re, ' '); break; }
+    }
+  }
+
+  // unité
+  for(const [mot,val] of Object.entries(UNITE_MOTS)){
+    const re = new RegExp('\\b'+mot+'\\b');
+    if(re.test(reste)){ unite = val; reste = reste.replace(re, ' '); break; }
+  }
+
+  // enlève mots de liaison
+  reste = reste.replace(/\b(de|d'|du|des|la|le|les|et|pour|un|une)\b/g,' ').replace(/\s+/g,' ').trim();
+
+  return { qte, unite, texteProduit: reste };
+}
+
+/* Normalise un texte pour la comparaison : minuscule, sans accents (FR) ni voyelles courtes (AR), sans ponctuation */
+function normalizeVoiceText(s){
+  return s.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'')   // accents français (é,è,à...)
+    .replace(/[\u064B-\u0652\u0670]/g,'')                // harakat arabes (tachkil)
+    .replace(/[^\p{L}\p{N}\s]/gu,' ')                    // ponctuation
+    .replace(/\s+/g,' ').trim();
+}
+function singularizeWord(w){
+  if(w.length>3 && w.endsWith('es')) return w.slice(0,-2);
+  if(w.length>3 && w.endsWith('s')) return w.slice(0,-1);
+  return w;
+}
+
+function findProduitByName(texte){
+  if(!texte) return null;
+  const t = normalizeVoiceText(texte);
+  if(!t) return null;
+  const tWords = t.split(' ').map(singularizeWord).filter(Boolean);
+  let best = null, bestScore = 0;
+  data.produits.forEach(p=>{
+    const nom = normalizeVoiceText(p.nom);
+    if(!nom) return;
+    const nomWords = nom.split(' ').map(singularizeWord).filter(Boolean);
+    let score = 0;
+    if(t === nom) score = 100;
+    else if(t.includes(nom) || nom.includes(t)) score = 50 + Math.min(nom.length, t.length);
+    else {
+      const overlap = nomWords.filter(w=> tWords.includes(w)).length;
+      if(overlap>0) score = overlap*10 + (overlap===nomWords.length? 5:0);
+      else {
+        // tolère une petite différence d'orthographe (ex: dictée imparfaite)
+        const partial = nomWords.some(nw=> tWords.some(tw=> nw.length>3 && tw.length>3 && (nw.includes(tw)||tw.includes(nw))));
+        if(partial) score = 3;
+      }
+    }
+    if(score > bestScore){ bestScore = score; best = p; }
+  });
+  return bestScore>0 ? best : null;
+}
+
+/* Découpe une phrase contenant plusieurs articles en clauses séparées
+   (virgule, "et"/"and", "و" arabe, "thumma"/"puis") */
+function splitVoiceClauses(text){
+  let t = ' ' + text + ' ';
+  // "تومات و كيلو" -> "تومات , كيلو" (sépare un "و" isolé entouré d'espaces)
+  t = t.replace(/\s+و\s+/g, ' , ');
+  // "...وكيلو" -> "... , كيلو" (و collé au mot suivant, précédé d'un espace)
+  t = t.replace(/\s+و(\S)/g, ' , $1');
+  return t.split(/\s*(?:,|،|\bet\b|\band\b|\bthumma\b|\bpuis\b)\s*/i)
+    .map(s=>s.trim()).filter(Boolean);
+}
+
+function logLine(resultEl, html, cls){
+  let log = resultEl.querySelector('.voice-log');
+  if(!log){
+    resultEl.innerHTML = '';
+    log = document.createElement('div');
+    log.className = 'voice-log';
+    resultEl.appendChild(log);
+  }
+  const interim = log.querySelector('.log-line.interim');
+  if(interim) interim.remove();
+  const div = document.createElement('div');
+  div.className = 'log-line ' + (cls||'');
+  div.innerHTML = html;
+  log.insertBefore(div, log.firstChild);
+}
+function logInterim(resultEl, text){
+  let log = resultEl.querySelector('.voice-log');
+  if(!log){
+    resultEl.innerHTML = '';
+    log = document.createElement('div');
+    log.className = 'voice-log';
+    resultEl.appendChild(log);
+  }
+  let interim = log.querySelector('.log-line.interim');
+  if(!interim){
+    interim = document.createElement('div');
+    interim.className = 'log-line interim';
+    log.insertBefore(interim, log.firstChild);
+  }
+  interim.textContent = '🎙️ "' + text + '"...';
+}
+
+/* ===== Consommation : auto-enregistrement direct (sans clic) ===== */
+/* ===== File d'attente consommation : la dictée ajoute à la liste, l'utilisateur valide ===== */
+let pendingConsoQueue = [];
+
+function addToConsoQueue(produit, qte, unite){
+  pendingConsoQueue.push({ qid: uid(), produitId: produit.id, qte, unite: unite||produit.unite });
+  renderConsoQueue();
+}
+
+function renderConsoQueue(){
+  const wrap = document.getElementById('consoQueueWrap');
+  const list = document.getElementById('consoQueueList');
+  const countEl = document.getElementById('consoQueueCount');
+  wrap.style.display = pendingConsoQueue.length ? 'block' : 'none';
+  countEl.textContent = pendingConsoQueue.length;
+
+  const prodOptions = data.produits.slice().sort((a,b)=>a.nom.localeCompare(b.nom))
+    .map(p=>`<option value="${p.id}">${esc(p.nom)}</option>`).join('');
+
+  list.innerHTML = pendingConsoQueue.map(item=>{
+    const p = getProduit(item.produitId);
+    return `<div style="display:flex; gap:6px; align-items:center; background:#fff; border-radius:8px; padding:7px 8px; margin-bottom:6px;">
+      <select style="flex:2;" onchange="updateConsoQueueItem('${item.qid}','produitId',this.value)">${prodOptions.replace(`value="${item.produitId}"`, `value="${item.produitId}" selected`)}</select>
+      <input type="number" step="0.01" min="0" value="${item.qte}" style="flex:1; text-align:center;" onchange="updateConsoQueueItem('${item.qid}','qte',this.value)">
+      <span style="font-size:0.75rem; color:var(--muted); min-width:34px;">${esc(p?p.unite:item.unite)}</span>
+      <button class="ghost danger" style="padding:4px 8px;" onclick="removeConsoQueueItem('${item.qid}')">🗑️</button>
+    </div>`;
+  }).join('');
+}
+
+function updateConsoQueueItem(qid, field, value){
+  const item = pendingConsoQueue.find(i=>i.qid===qid);
+  if(!item) return;
+  if(field==='qte') item.qte = parseFloat(value)||0;
+  else item.produitId = value;
+  renderConsoQueue();
+}
+function removeConsoQueueItem(qid){
+  pendingConsoQueue = pendingConsoQueue.filter(i=>i.qid!==qid);
+  renderConsoQueue();
+}
+function clearConsoQueue(){
+  pendingConsoQueue = [];
+  renderConsoQueue();
+}
+function validateConsoQueue(){
+  if(!pendingConsoQueue.length) return;
+  let count = 0;
+  pendingConsoQueue.forEach(item=>{
+    const p = getProduit(item.produitId);
+    if(!p || !item.qte) return;
+    p.stock -= item.qte;
+    data.consos.push({ id:uid(), produitId:p.id, date: todayStr(), qte:item.qte, note:'' });
+    count++;
+  });
+  saveData();
+  renderProduits(); fillProduitSelects(); renderConsos(); renderDashboard();
+  pendingConsoQueue = [];
+  renderConsoQueue();
+  showToast(`✅ ${count} article(s) enregistré(s) dans le stock`);
+}
+
+function processVoiceClauseConso(clause, resultEl){
+  const {qte, unite, texteProduit} = parseVoiceQuantity(clause);
+  const produit = findProduitByName(texteProduit);
+  if(produit && qte){
+    addToConsoQueue(produit, qte, unite);
+    const msg = pickLang(VOICE_MSG.consoQueued(qte, unite||produit.unite, produit.nom));
+    logLine(resultEl, '🕒 ' + msg, 'ok');
+  } else if(produit){
+    logLine(resultEl, pickLang(VOICE_MSG.consoProduitOnly(produit.nom)), 'warn');
+  } else if(clause && clause.trim().length>1){
+    logLine(resultEl, pickLang(VOICE_MSG.notUnderstood(clause)), 'unknown');
+  }
+}
+
+function toggleQuickVoiceConso(){
+  if(!voiceSupported()) return;
+  const btn = document.getElementById('micQuickConso');
+  const resultEl = document.getElementById('quickVoiceResult');
+  const continuous = document.getElementById('consoContinuMode').checked;
+
+  if(currentRecognition){ manualStopVoice = true; currentRecognition.stop(); return; }
+  if(data.produits.length === 0){ resultEl.textContent = pickLang(VOICE_MSG.noProducts); return; }
+  manualStopVoice = false;
+
+  const rec = new SpeechRecognitionAPI();
+  rec.lang = getVoiceLang();
+  rec.interimResults = true;
+  rec.continuous = continuous;
+  rec.maxAlternatives = 1;
+  currentRecognition = rec;
+  btn.classList.add('listening');
+  applyVoiceDir(resultEl);
+  if(!resultEl.querySelector('.voice-log')) resultEl.textContent = pickLang(VOICE_MSG.listening);
+  let gotFinal = false;
+
+  rec.onresult = (e)=>{
+    for(let i=e.resultIndex; i<e.results.length; i++){
+      const transcript = e.results[i][0].transcript;
+      if(!e.results[i].isFinal){ logInterim(resultEl, transcript); continue; }
+      gotFinal = true;
+      if(continuous){
+        splitVoiceClauses(transcript).forEach(clause=> processVoiceClauseConso(clause, resultEl));
+      } else {
+        const {qte, unite, texteProduit} = parseVoiceQuantity(transcript);
+        const produit = findProduitByName(texteProduit);
+        if(produit) document.getElementById('consoProduit').value = produit.id;
+        if(qte) document.getElementById('consoQte').value = qte;
+        if(produit && qte) resultEl.textContent = pickLang(VOICE_MSG.consoUnderstood(qte, unite||produit.unite, produit.nom));
+        else if(produit) resultEl.textContent = pickLang(VOICE_MSG.consoProduitOnly(produit.nom));
+        else resultEl.textContent = pickLang(VOICE_MSG.notUnderstood(transcript));
+      }
+    }
+  };
+  rec.onerror = (e)=>{
+    if(e.error === 'not-allowed'){ resultEl.textContent = pickLang(VOICE_MSG.micDenied); manualStopVoice = true; }
+    else if(e.error === 'no-speech'){ /* en continu, ignorer et laisser le micro ouvert */ }
+    else if(e.error !== 'aborted') logLine(resultEl, pickLang(VOICE_MSG.recoError), 'unknown');
+  };
+  rec.onend = ()=>{
+    currentRecognition = null;
+    if(continuous && !manualStopVoice){
+      try{ const r2 = new SpeechRecognitionAPI(); currentRecognition = null; toggleQuickVoiceConso(); return; }catch(e){}
+    }
+    btn.classList.remove('listening');
+    if(!gotFinal && !resultEl.querySelector('.voice-log')) resultEl.textContent = pickLang(VOICE_MSG.noSpeech);
+  };
+  try{ rec.start(); }
+  catch(err){ btn.classList.remove('listening'); currentRecognition=null; resultEl.textContent = pickLang(VOICE_MSG.recoError); }
+}
+
+/* ===== Approvisionnement : auto-enregistrement direct (sans clic) ===== */
+function parsePrixFromText(t){
+  let m = t.match(/(?:à|a|pour|prix(?:\s+de)?)\s+(\d+[.,]?\d*)\s*(?:dh|dirhams?|drh)?/i);
+  if(m) return parseFloat(m[1].replace(',','.'));
+  m = t.match(/(\d+[.,]?\d*)\s*(?:dh|dirhams?|drh)\b/i);
+  if(m) return parseFloat(m[1].replace(',','.'));
+  return null;
+}
+
+/* ===== File d'attente approvisionnement : la dictée ajoute à la liste, l'utilisateur valide ===== */
+let pendingApproQueue = [];
+
+function addToApproQueue(produit, qte, unite, prix){
+  pendingApproQueue.push({ qid: uid(), produitId: produit.id, qte, unite: unite||produit.unite, prix: prix||produit.prix, rawNom:'' });
+  renderApproQueue();
+}
+
+/* Ajoute un article détecté par OCR/IA — produit peut être null si non reconnu (l'utilisateur le choisit alors manuellement) */
+function addToApproQueueRaw({nom, qte, unite, prix, produit}){
+  pendingApproQueue.push({
+    qid: uid(),
+    produitId: produit ? produit.id : '',
+    qte: qte || 1,
+    unite: unite || (produit?produit.unite:''),
+    prix: prix || (produit?produit.prix:0),
+    rawNom: nom || ''
+  });
+  renderApproQueue();
+}
+
+function renderApproQueue(){
+  const wrap = document.getElementById('approQueueWrap');
+  const list = document.getElementById('approQueueList');
+  const countEl = document.getElementById('approQueueCount');
+  wrap.style.display = pendingApproQueue.length ? 'block' : 'none';
+  countEl.textContent = pendingApproQueue.length;
+
+  const total = pendingApproQueue.reduce((s,i)=> s + (i.qte||0) * (i.prix||0), 0);
+  const totalEl = document.getElementById('approQueueTotal');
+  if(totalEl) totalEl.textContent = total.toFixed(2);
+  const numeroEl = document.getElementById('approQueueNumero');
+  if(numeroEl) numeroEl.value = peekNextCommandeNumero();
+
+  const prodOptionsBase = data.produits.slice().sort((a,b)=>a.nom.localeCompare(b.nom))
+    .map(p=>`<option value="${p.id}">${esc(p.nom)}</option>`).join('');
+
+  list.innerHTML = pendingApproQueue.map(item=>{
+    const p = getProduit(item.produitId);
+    const notFound = !p;
+    let opts = `<option value="">➕ Nouvel article${item.rawNom? ' : '+esc(item.rawNom):''}</option>` + prodOptionsBase;
+    if(item.produitId) opts = opts.replace(`value="${item.produitId}"`, `value="${item.produitId}" selected`);
+    const nomLibreRow = notFound ? `<input type="text" value="${esc(item.rawNom||'')}" placeholder="Nom du nouvel article" style="flex:2; min-width:100px;" onchange="updateApproQueueItem('${item.qid}','rawNom',this.value)">` : '';
+    const hint = notFound ? `<div style="font-size:0.7rem; color:var(--green-dark); padding:0 2px 3px;">➕ Nouvel article — sera créé automatiquement dans le catalogue</div>` : '';
+    return `<div style="margin-bottom:6px;">
+      ${hint}
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; background:#fff; border-radius:8px; padding:7px 8px;">
+        ${nomLibreRow}
+        <select style="flex:${notFound?1:2}; min-width:90px;" title="Associer à un article existant (optionnel)" onchange="updateApproQueueItem('${item.qid}','produitId',this.value)">${opts}</select>
+        <input type="number" step="0.01" min="0" value="${item.qte}" style="flex:1; min-width:55px; text-align:center;" title="Quantité" onchange="updateApproQueueItem('${item.qid}','qte',this.value)">
+        <span style="font-size:0.75rem; color:var(--muted); min-width:28px;">${esc(p?p.unite:(item.unite||'pièce'))}</span>
+        <input type="number" step="0.01" min="0" value="${item.prix}" style="flex:1; min-width:55px; text-align:center;" title="Prix unitaire (DH)" onchange="updateApproQueueItem('${item.qid}','prix',this.value)">
+        <button class="ghost danger" style="padding:4px 8px;" onclick="removeApproQueueItem('${item.qid}')">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateApproQueueItem(qid, field, value){
+  const item = pendingApproQueue.find(i=>i.qid===qid);
+  if(!item) return;
+  if(field==='qte') item.qte = parseFloat(value)||0;
+  else if(field==='prix') item.prix = parseFloat(value)||0;
+  else if(field==='rawNom') item.rawNom = value;
+  else item.produitId = value;
+  renderApproQueue();
+}
+function removeApproQueueItem(qid){
+  pendingApproQueue = pendingApproQueue.filter(i=>i.qid!==qid);
+  renderApproQueue();
+}
+function clearApproQueue(){
+  pendingApproQueue = [];
+  renderApproQueue();
+}
+function validateApproQueue(){
+  if(!pendingApproQueue.length) return;
+  const fournisseurInput = document.getElementById('approQueueFournisseur');
+  const fournisseur = (fournisseurInput ? fournisseurInput.value : '').trim();
+  if(!fournisseur){
+    showToast('⚠️ Merci d\'indiquer le nom du fournisseur avant de valider');
+    if(fournisseurInput) fournisseurInput.focus();
+    return;
+  }
+  data.commandeCounter = (data.commandeCounter||0) + 1;
+  const numero = 'CMD-' + String(data.commandeCounter).padStart(4, '0');
+  const dateCmd = todayStr();
+  let count = 0, createdCount = 0, totalCmd = 0;
+  pendingApproQueue.forEach(item=>{
+    if(!item.qte) return;
+    let p = getProduit(item.produitId);
+    if(!p){
+      const nom = (item.rawNom||'').trim();
+      if(!nom) return;
+      p = { id: uid(), nom, categorie:'Autre', unite: item.unite||'pièce', prix: item.prix||0, seuil: 0, stock: 0 };
+      data.produits.push(p);
+      createdCount++;
+    }
+    p.stock += item.qte;
+    if(item.prix) p.prix = item.prix;
+    data.appros.push({ id:uid(), produitId:p.id, date: dateCmd, qte:item.qte, prix:item.prix||p.prix, fournisseur, note:'', numero });
+    totalCmd += item.qte * (item.prix||p.prix||0);
+    count++;
+  });
+  saveData();
+  renderProduits(); fillProduitSelects(); renderAppros(); renderDashboard();
+  pendingApproQueue = [];
+  if(fournisseurInput) fournisseurInput.value = '';
+  renderApproQueue();
+  showToast(`✅ Commande ${numero} enregistrée — ${count} article(s), total ${totalCmd.toFixed(2)} DH`);
+}
+
+function processVoiceClauseAppro(clause, resultEl){
+  const prix = parsePrixFromText(clause);
+  let texteSansPrix = clause;
+  const prixMatch = clause.match(/(?:à|a|pour|prix(?:\s+de)?)\s+\d+[.,]?\d*\s*(?:dh|dirhams?|drh)?/i)
+    || clause.match(/\d+[.,]?\d*\s*(?:dh|dirhams?|drh)\b/i);
+  if(prixMatch) texteSansPrix = clause.replace(prixMatch[0], ' ');
+
+  const {qte, unite, texteProduit} = parseVoiceQuantity(texteSansPrix);
+  const produit = findProduitByName(texteProduit);
+
+  if(produit && qte){
+    addToApproQueue(produit, qte, unite, prix);
+    const u = unite||produit.unite;
+    const msg = pickLang(VOICE_MSG.approQueued({
+      fr:[`article "${produit.nom}"`, `qté ${fmt(qte)} ${u}`].concat(prix?[`prix ${fmtMoney(prix)}`]:[]),
+      ar:[`المنتج "${produit.nom}"`, `الكمية ${fmt(qte)} ${u}`].concat(prix?[`السعر ${fmtMoney(prix)}`]:[]),
+      en:[`item "${produit.nom}"`, `qty ${fmt(qte)} ${u}`].concat(prix?[`price ${fmtMoney(prix)}`]:[])
+    }));
+    logLine(resultEl, '🕒 ' + msg, 'ok');
+  } else if(produit){
+    logLine(resultEl, pickLang(VOICE_MSG.consoProduitOnly(produit.nom)), 'warn');
+  } else if(clause && clause.trim().length>1){
+    logLine(resultEl, pickLang(VOICE_MSG.approNotUnderstood(clause)), 'unknown');
+  }
+}
+
+function toggleQuickVoiceAppro(){
+  if(!voiceSupported()) return;
+  const btn = document.getElementById('micQuickAppro');
+  const resultEl = document.getElementById('quickVoiceApproResult');
+  const continuous = document.getElementById('approContinuMode').checked;
+
+  if(currentRecognition){ manualStopVoice = true; currentRecognition.stop(); return; }
+  if(data.produits.length === 0){ resultEl.textContent = pickLang(VOICE_MSG.noProducts); return; }
+  manualStopVoice = false;
+
+  const rec = new SpeechRecognitionAPI();
+  rec.lang = getVoiceLang();
+  rec.interimResults = true;
+  rec.continuous = continuous;
+  rec.maxAlternatives = 1;
+  currentRecognition = rec;
+  btn.classList.add('listening');
+  applyVoiceDir(resultEl);
+  if(!resultEl.querySelector('.voice-log')) resultEl.textContent = pickLang(VOICE_MSG.listening);
+  let gotFinal = false;
+
+  rec.onresult = (e)=>{
+    for(let i=e.resultIndex; i<e.results.length; i++){
+      const transcript = e.results[i][0].transcript;
+      if(!e.results[i].isFinal){ logInterim(resultEl, transcript); continue; }
+      gotFinal = true;
+      if(continuous){
+        splitVoiceClauses(transcript).forEach(clause=> processVoiceClauseAppro(clause, resultEl));
+      } else {
+        const prix = parsePrixFromText(transcript);
+        let texteSansPrix = transcript;
+        const prixMatch = transcript.match(/(?:à|a|pour|prix(?:\s+de)?)\s+\d+[.,]?\d*\s*(?:dh|dirhams?|drh)?/i)
+          || transcript.match(/\d+[.,]?\d*\s*(?:dh|dirhams?|drh)\b/i);
+        if(prixMatch) texteSansPrix = transcript.replace(prixMatch[0], ' ');
+        const {qte, unite, texteProduit} = parseVoiceQuantity(texteSansPrix);
+        const produit = findProduitByName(texteProduit);
+        if(produit) document.getElementById('approProduit').value = produit.id;
+        if(qte) document.getElementById('approQte').value = qte;
+        if(prix) document.getElementById('approPrix').value = prix;
+        const u = unite||(produit?produit.unite:'');
+        if(produit || qte || prix){
+          const partsFr=[],partsAr=[],partsEn=[];
+          if(produit){ partsFr.push(`article "${produit.nom}"`); partsAr.push(`المنتج "${produit.nom}"`); partsEn.push(`item "${produit.nom}"`); }
+          if(qte){ partsFr.push(`qté ${fmt(qte)} ${u}`); partsAr.push(`الكمية ${fmt(qte)} ${u}`); partsEn.push(`qty ${fmt(qte)} ${u}`); }
+          if(prix){ partsFr.push(`prix ${fmtMoney(prix)}`); partsAr.push(`السعر ${fmtMoney(prix)}`); partsEn.push(`price ${fmtMoney(prix)}`); }
+          resultEl.textContent = pickLang(VOICE_MSG.approUnderstood({fr:partsFr, ar:partsAr, en:partsEn}));
+        } else {
+          resultEl.textContent = pickLang(VOICE_MSG.approNotUnderstood(transcript));
+        }
+      }
+    }
+  };
+  rec.onerror = (e)=>{
+    if(e.error === 'not-allowed'){ resultEl.textContent = pickLang(VOICE_MSG.micDenied); manualStopVoice = true; }
+    else if(e.error === 'no-speech'){ /* en continu, ignorer et laisser le micro ouvert */ }
+    else if(e.error !== 'aborted') logLine(resultEl, pickLang(VOICE_MSG.recoError), 'unknown');
+  };
+  rec.onend = ()=>{
+    currentRecognition = null;
+    if(continuous && !manualStopVoice){
+      try{ toggleQuickVoiceAppro(); return; }catch(e){}
+    }
+    btn.classList.remove('listening');
+    if(!gotFinal && !resultEl.querySelector('.voice-log')) resultEl.textContent = pickLang(VOICE_MSG.noSpeech);
+  };
+  try{ rec.start(); }
+  catch(err){ btn.classList.remove('listening'); currentRecognition=null; resultEl.textContent = pickLang(VOICE_MSG.recoError); }
+}
+
+/* ============== DICTÉE VOCALE PAR IA (Groq Whisper) — meilleure reconnaissance arabe/darija ============== */
+let groqMediaRecorder = null;
+let groqAudioChunks = [];
+let groqRecordingActive = false;
+
+async function toggleGroqVoiceAppro(){
+  const btn = document.getElementById('micGroqAppro');
+  const resultEl = document.getElementById('quickVoiceApproResult');
+
+  if(groqRecordingActive){
+    groqRecordingActive = false;
+    btn.classList.remove('listening');
+    if(groqMediaRecorder && groqMediaRecorder.state !== 'inactive') groqMediaRecorder.stop();
+    return;
+  }
+
+  const backendUrl = '';
+  if(data.produits.length === 0){ resultEl.textContent = pickLang(VOICE_MSG.noProducts); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    resultEl.textContent = pickLang(VOICE_MSG.notSupported);
+    return;
+  }
+
+  applyVoiceDir(resultEl);
+  if(!resultEl.querySelector('.voice-log')) resultEl.textContent = '🎙️ Connexion au micro...';
+
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus'
+      : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+    const rec = mimeType ? new MediaRecorder(stream, {mimeType}) : new MediaRecorder(stream);
+    groqMediaRecorder = rec;
+    groqAudioChunks = [];
+    groqRecordingActive = true;
+    btn.classList.add('listening');
+    if(!resultEl.querySelector('.voice-log')) resultEl.textContent = '🔴 Enregistrement... (ré-appuyez sur 🤖 pour arrêter et transcrire)';
+
+    rec.ondataavailable = (e)=>{ if(e.data && e.data.size>0) groqAudioChunks.push(e.data); };
+    rec.onstop = async ()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      btn.classList.remove('listening');
+      if(!groqAudioChunks.length) return;
+      const blob = new Blob(groqAudioChunks, { type: mimeType || 'audio/webm' });
+      await transcribeWithGroqWhisper(blob, resultEl, backendUrl);
+    };
+    rec.start();
+  }catch(err){
+    groqRecordingActive = false;
+    btn.classList.remove('listening');
+    resultEl.textContent = pickLang(VOICE_MSG.micDenied);
+  }
+}
+
+async function transcribeWithGroqWhisper(blob, resultEl, backendUrl){
+  if(!resultEl.querySelector('.voice-log')) resultEl.textContent = '🤖 Transcription en cours (IA)...';
+  else logLine(resultEl, '🤖 Transcription en cours...', 'warn');
+
+  try{
+    const form = new FormData();
+    form.append('file', blob, 'dictee.webm');
+    // Pas de paramètre "language" imposé : Whisper (côté serveur) détecte
+    // automatiquement l'arabe, le français, l'anglais ou un mélange (darija incluse).
+
+    const resp = await fetch(backendUrl + '/api/transcribe', {
+      method: 'POST',
+      body: form
+    });
+
+    const json = await resp.json();
+    if(!resp.ok){
+      throw new Error(groqErrorMessage(json, resp));
+    }
+    const transcript = (json.text || '').trim();
+
+    if(!transcript){
+      logLine(resultEl, '⚠️ Aucune parole détectée.', 'unknown');
+      return;
+    }
+
+    const continuous = document.getElementById('approContinuMode').checked;
+    if(continuous){
+      splitVoiceClauses(transcript).forEach(clause=> processVoiceClauseAppro(clause, resultEl));
+    } else {
+      processVoiceClauseAppro(transcript, resultEl);
+    }
+  }catch(err){
+    logLine(resultEl, "⚠️ Erreur du serveur IA : " + err.message + ". Vérifiez l'URL (⚙️ Paramètres IA).", 'unknown');
+    console.error(err);
+  }
+}
+
+/* ============== SCAN DE TICKET (OCR) ============== */
+/* ============== ANALYSE IA (Groq Vision) — pour texte manuscrit ou tickets complexes ============== */
+/* La clé API Groq n'est jamais stockée ni appelée depuis le navigateur :
+   seule l'adresse du serveur relais (déployé sur Railway, avec GROQ_API_KEY
+   en variable d'environnement côté serveur) est conservée ici. */
+function getApiBackendUrl(){ return ''; }
+
+/* Les erreurs renvoyées par l'API Groq sont parfois un objet ({message, type, code})
+   plutôt qu'un simple texte — on en extrait toujours un message lisible. */
+function groqErrorMessage(json, resp){
+  if(json && json.error){
+    if(typeof json.error === 'string') return json.error;
+    if(typeof json.error === 'object') return json.error.message || JSON.stringify(json.error);
+  }
+  return 'HTTP ' + (resp ? resp.status : '?');
+}
+
+function fileToDataURL(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=> resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function analyzeWithGroqVision(file){
+  if(!file) return;
+  const backendUrl = '';
+
+  const preview = document.getElementById('scanPreview');
+  const status = document.getElementById('scanStatus');
+  const progressWrap = document.getElementById('scanProgress');
+  const progressFill = document.getElementById('scanProgressFill');
+  const textArea = document.getElementById('scanText');
+
+  const url = URL.createObjectURL(file);
+  preview.src = url;
+  preview.style.display = 'block';
+  textArea.style.display = 'none';
+  progressWrap.style.display = 'block';
+  progressFill.style.width = '20%';
+  status.textContent = "🤖 Analyse par IA en cours (Groq Vision)... peut prendre quelques secondes.";
+
+  try{
+    const dataUrl = await fileToDataURL(file);
+    progressFill.style.width = '45%';
+
+    const prompt =
+      "Tu lis une photo d'un ticket de caisse ou d'une liste de courses, éventuellement écrite à la main, en français, arabe ou darija marocaine. " +
+      "Extrais chaque article avec, si visible, sa quantité, son unité (kg, g, L, ml, pièce, paquet, boîte) et son prix unitaire en dirhams. " +
+      "Réponds UNIQUEMENT avec un tableau JSON valide, sans aucun texte autour ni balise de code, au format exact : " +
+      '[{"nom":"...","quantite":0,"unite":"...","prix":0}]. ' +
+      "Si une information est absente pour un article, omets simplement ce champ pour cet article.";
+
+    const resp = await fetch(backendUrl + '/api/vision', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dataUrl, prompt })
+    });
+
+    progressFill.style.width = '85%';
+
+    const json = await resp.json();
+    if(!resp.ok){
+      throw new Error(groqErrorMessage(json, resp));
+    }
+    const content = (json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || '';
+    progressWrap.style.display = 'none';
+
+    textArea.style.display = 'block';
+    textArea.value = content;
+
+    let cleaned = content.trim().replace(/^```json/i,'').replace(/^```/,'').replace(/```$/,'').trim();
+    let items = null;
+    try{ items = JSON.parse(cleaned); }
+    catch(e){
+      const match = cleaned.match(/\[[\s\S]*\]/);
+      if(match){ try{ items = JSON.parse(match[0]); }catch(e2){ items = null; } }
+    }
+
+    if(!Array.isArray(items) || !items.length){
+      status.textContent = "⚠️ L'IA n'a pas pu structurer les articles — le texte brut est affiché ci-dessous, vérifiez-le ou remplissez le formulaire manuellement.";
+      return;
+    }
+
+    let count = 0;
+    items.forEach(it=>{
+      const nom = (it.nom || '').toString().trim();
+      if(!nom) return;
+      const qte = parseFloat(it.quantite) || 1;
+      const unite = (it.unite || '').toString().trim();
+      const prix = it.prix != null ? parseFloat(it.prix) : null;
+      const produit = findProduitByName(nom);
+      addToApproQueueRaw({ nom, qte, unite, prix, produit });
+      count++;
+    });
+
+    document.getElementById('approNote').value = '';
+    status.textContent = count
+      ? `✅ ${count} article(s) détecté(s) par l'IA et ajouté(s) à la liste ci-dessous — vérifiez (surtout les articles non reconnus, en rouge) puis validez.`
+      : "⚠️ Aucun article exploitable détecté dans la réponse de l'IA.";
+
+  }catch(err){
+    progressWrap.style.display = 'none';
+    status.textContent = "⚠️ Erreur du serveur IA : " + err.message + ". Vérifiez l'URL du serveur (⚙️ Paramètres IA) et votre connexion.";
+    console.error(err);
+  }
+}
+
+async function scanTicket(file){
+  if(!file) return;
+  const preview = document.getElementById('scanPreview');
+  const status = document.getElementById('scanStatus');
+  const progressWrap = document.getElementById('scanProgress');
+  const progressFill = document.getElementById('scanProgressFill');
+  const textArea = document.getElementById('scanText');
+
+  const url = URL.createObjectURL(file);
+  preview.src = url;
+  preview.style.display = 'block';
+  textArea.style.display = 'none';
+  progressWrap.style.display = 'block';
+  progressFill.style.width = '0%';
+  const isHandwriting = document.getElementById('scanHandwritingMode').checked;
+  status.textContent = isHandwriting
+    ? '✍️ Lecture de l\'écriture manuscrite en cours (peut prendre un peu plus de temps)...'
+    : '🔍 Lecture du ticket en cours (OCR)...';
+
+  try{
+    // En mode manuscrit : PSM 6 (bloc de texte uniforme) aide un peu mieux
+    // qu'une détection de mise en page automatique sur une écriture à la main.
+    // Important : Tesseract (gratuit, dans le navigateur) est fait pour du texte
+    // IMPRIMÉ — la reconnaissance de l'écriture manuscrite reste limitée et peu fiable,
+    // il n'existe pas d'équivalent gratuit et fiable utilisable hors-ligne dans le navigateur.
+    const options = {
+      logger: m=>{
+        if(m.status === 'recognizing text' && m.progress != null){
+          progressFill.style.width = Math.round(m.progress*100) + '%';
+        }
+      }
+    };
+    const worker = await Tesseract.createWorker('fra+eng+ara', 1, options);
+    if(isHandwriting){
+      await worker.setParameters({ tessedit_pageseg_mode: '6' });
+    }
+    const result = await worker.recognize(file);
+    await worker.terminate();
+    const text = result.data.text.trim();
+    progressWrap.style.display = 'none';
+
+    if(!text){
+      status.textContent = isHandwriting
+        ? '⚠️ Aucun texte lisible détecté — l\'écriture manuscrite est difficile à reconnaître automatiquement. Réessayez avec une écriture plus nette et bien éclairée, ou saisissez le texte vous-même ci-dessous.'
+        : '⚠️ Aucun texte détecté — réessayez avec une photo plus nette.';
+      textArea.style.display = 'block';
+      textArea.value = '';
+      return;
+    }
+
+    textArea.value = text;
+    textArea.style.display = 'block';
+
+    // Essaie d'extraire un montant (prix) et une quantité du texte scanné
+    const montants = [...text.matchAll(/(\d+[.,]\d{2})/g)].map(m=> parseFloat(m[1].replace(',','.')));
+    const quantites = [...text.matchAll(/\b(\d+[.,]?\d*)\s*(kg|g|l|ml|pièce|piece|u)\b/gi)];
+
+    let applied = [];
+    if(montants.length){
+      const prixProbable = Math.max(...montants);
+      document.getElementById('approPrix').value = prixProbable;
+      applied.push(`prix ≈ ${fmtMoney(prixProbable)}`);
+    }
+    if(quantites.length){
+      document.getElementById('approQte').value = parseFloat(quantites[0][1].replace(',','.'));
+      applied.push(`quantité ≈ ${quantites[0][1]} ${quantites[0][2]}`);
+    }
+    document.getElementById('approNote').value = text.slice(0,120);
+
+    const handwritingNote = isHandwriting ? ' (écriture manuscrite : relisez bien, la reconnaissance peut contenir des erreurs)' : '';
+    status.textContent = (applied.length
+      ? `✅ Texte extrait. Suggestion auto : ${applied.join(', ')}. Vérifiez puis complétez le formulaire ci-dessous.`
+      : '✅ Texte extrait — vérifiez le contenu et complétez le formulaire manuellement.') + handwritingNote;
+  }catch(err){
+    progressWrap.style.display = 'none';
+    status.textContent = '⚠️ Erreur pendant la lecture du ticket. Réessayez.';
+    console.error(err);
+  }
+}
+
+/* ============== AJOUT GROUPÉ D'ARTICLES (catalogue) ============== */
+let pendingProduitQueue = [];
+
+function addToProduitQueueRaw({nom, categorie, unite, prix, stockInit, seuil}){
+  pendingProduitQueue.push({
+    qid: uid(),
+    nom: nom || '',
+    categorie: categorie || '',
+    unite: unite || 'pièce',
+    prix: prix || 0,
+    stockInit: stockInit != null ? stockInit : 0,
+    seuil: seuil || 0
+  });
+  renderProduitQueue();
+}
+
+function renderProduitQueue(){
+  const wrap = document.getElementById('prodQueueWrap');
+  const list = document.getElementById('prodQueueList');
+  const countEl = document.getElementById('prodQueueCount');
+  wrap.style.display = pendingProduitQueue.length ? 'block' : 'none';
+  countEl.textContent = pendingProduitQueue.length;
+
+  const uniteOpts = ['kg','g','L','ml','pièce','paquet','boîte'];
+
+  list.innerHTML = pendingProduitQueue.map(item=>{
+    const existing = item.nom ? findProduitByName(item.nom) : null;
+    const hint = existing ? `<div style="font-size:0.7rem; color:var(--orange); padding:0 2px 3px;">ℹ️ Article existant "${esc(existing.nom)}" : le stock sera ajouté, pas dupliqué.</div>` : '';
+    return `<div style="margin-bottom:8px;">
+      ${hint}
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; background:#fff; border-radius:8px; padding:7px 8px;">
+        <input type="text" value="${esc(item.nom)}" style="flex:2; min-width:110px;" placeholder="Nom" onchange="updateProduitQueueItem('${item.qid}','nom',this.value)">
+        <input type="text" value="${esc(item.categorie)}" style="flex:1; min-width:90px;" placeholder="Catégorie" onchange="updateProduitQueueItem('${item.qid}','categorie',this.value)">
+        <select style="flex:1; min-width:70px;" onchange="updateProduitQueueItem('${item.qid}','unite',this.value)">
+          ${uniteOpts.map(u=>`<option value="${u}" ${u===item.unite?'selected':''}>${u}</option>`).join('')}
+        </select>
+        <input type="number" step="0.01" min="0" value="${item.stockInit}" style="flex:1; min-width:60px; text-align:center;" title="Stock de départ" onchange="updateProduitQueueItem('${item.qid}','stockInit',this.value)">
+        <input type="number" step="0.01" min="0" value="${item.prix}" style="flex:1; min-width:60px; text-align:center;" title="Prix unitaire (DH)" onchange="updateProduitQueueItem('${item.qid}','prix',this.value)">
+        <button class="ghost danger" style="padding:4px 8px;" onclick="removeProduitQueueItem('${item.qid}')">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateProduitQueueItem(qid, field, value){
+  const item = pendingProduitQueue.find(i=>i.qid===qid);
+  if(!item) return;
+  if(field==='stockInit' || field==='prix') item[field] = parseFloat(value)||0;
+  else item[field] = value;
+  renderProduitQueue();
+}
+function removeProduitQueueItem(qid){
+  pendingProduitQueue = pendingProduitQueue.filter(i=>i.qid!==qid);
+  renderProduitQueue();
+}
+function clearProduitQueue(){
+  pendingProduitQueue = [];
+  renderProduitQueue();
+}
+function validateProduitQueue(){
+  if(!pendingProduitQueue.length) return;
+  let createdCount=0, updatedCount=0;
+  pendingProduitQueue.forEach(item=>{
+    const nom = (item.nom||'').trim();
+    if(!nom) return;
+    const existing = findProduitByName(nom);
+    if(existing){
+      existing.stock += (item.stockInit||0);
+      if(item.prix) existing.prix = item.prix;
+      if(item.categorie) existing.categorie = item.categorie;
+      if(item.seuil) existing.seuil = item.seuil;
+      if(item.stockInit) data.appros.push({ id:uid(), produitId:existing.id, date: todayStr(), qte:item.stockInit, prix:item.prix||existing.prix, fournisseur:'', note:'Ajout groupé' });
+      updatedCount++;
+    } else {
+      data.produits.push({
+        id: uid(), nom, categorie: item.categorie||'Autre', unite: item.unite||'pièce',
+        prix: item.prix||0, seuil: item.seuil||0, stock: item.stockInit||0
+      });
+      createdCount++;
+    }
+  });
+  saveData();
+  renderProduits(); fillProduitSelects(); renderAppros(); renderDashboard();
+  pendingProduitQueue = [];
+  renderProduitQueue();
+  showToast(`✅ ${createdCount} nouvel(aux) article(s) créé(s)` + (updatedCount? `, ${updatedCount} mis à jour`:''));
+}
+
+/* ---- Dictée vocale pour plusieurs articles ---- */
+function processVoiceClauseProduit(clause, resultEl){
+  const prix = parsePrixFromText(clause);
+  let texteSansPrix = clause;
+  const prixMatch = clause.match(/(?:à|a|pour|prix(?:\s+de)?)\s+\d+[.,]?\d*\s*(?:dh|dirhams?|drh)?/i)
+    || clause.match(/\d+[.,]?\d*\s*(?:dh|dirhams?|drh)\b/i);
+  if(prixMatch) texteSansPrix = clause.replace(prixMatch[0], ' ');
+  const {qte, unite, texteProduit} = parseVoiceQuantity(texteSansPrix);
+  const nom = texteProduit.trim();
+  if(!nom){
+    if(clause && clause.trim().length>1) logLine(resultEl, pickLang(VOICE_MSG.approNotUnderstood(clause)), 'unknown');
+    return;
+  }
+  addToProduitQueueRaw({ nom, unite, prix, stockInit: qte });
+  logLine(resultEl, `🕒 Ajouté à la liste : "${nom}"` + (qte?` — ${fmt(qte)} ${unite||''}`:'') + (prix?` — ${fmtMoney(prix)}`:''), 'ok');
+}
+
+function toggleQuickVoiceProduit(){
+  if(!voiceSupported()) return;
+  const btn = document.getElementById('micQuickProduit');
+  const resultEl = document.getElementById('quickVoiceProduitResult');
+  const continuous = document.getElementById('prodContinuMode').checked;
+
+  if(currentRecognition){ manualStopVoice = true; currentRecognition.stop(); return; }
+  manualStopVoice = false;
+
+  const rec = new SpeechRecognitionAPI();
+  rec.lang = getVoiceLang();
+  rec.interimResults = true;
+  rec.continuous = continuous;
+  rec.maxAlternatives = 1;
+  currentRecognition = rec;
+  btn.classList.add('listening');
+  applyVoiceDir(resultEl);
+  if(!resultEl.querySelector('.voice-log')) resultEl.textContent = pickLang(VOICE_MSG.listening);
+  let gotFinal = false;
+
+  rec.onresult = (e)=>{
+    for(let i=e.resultIndex; i<e.results.length; i++){
+      const transcript = e.results[i][0].transcript;
+      if(!e.results[i].isFinal){ logInterim(resultEl, transcript); continue; }
+      gotFinal = true;
+      if(continuous){
+        splitVoiceClauses(transcript).forEach(clause=> processVoiceClauseProduit(clause, resultEl));
+      } else {
+        processVoiceClauseProduit(transcript, resultEl);
+      }
+    }
+  };
+  rec.onerror = (e)=>{
+    if(e.error === 'not-allowed'){ resultEl.textContent = pickLang(VOICE_MSG.micDenied); manualStopVoice = true; }
+    else if(e.error === 'no-speech'){ /* en continu, ignorer et laisser le micro ouvert */ }
+    else if(e.error !== 'aborted') logLine(resultEl, pickLang(VOICE_MSG.recoError), 'unknown');
+  };
+  rec.onend = ()=>{
+    currentRecognition = null;
+    if(continuous && !manualStopVoice){
+      try{ toggleQuickVoiceProduit(); return; }catch(e){}
+    }
+    btn.classList.remove('listening');
+    if(!gotFinal && !resultEl.querySelector('.voice-log')) resultEl.textContent = pickLang(VOICE_MSG.noSpeech);
+  };
+  try{ rec.start(); }
+  catch(err){ btn.classList.remove('listening'); currentRecognition=null; resultEl.textContent = pickLang(VOICE_MSG.recoError); }
+}
+
+/* ---- Scan / IA pour plusieurs articles (catalogue) ---- */
+function parseProduitLine(raw){
+  let line = raw.trim();
+  if(!line) return null;
+  line = line.replace(/^[-•*]\s*/, '');
+  let prix = null;
+  let prixMatch = line.match(/(?:[-–]|\bà\b|\ba\b|\bpour\b)\s*(\d+[.,]?\d*)\s*(?:dh|dhs|dirhams?|drh)?\s*$/i);
+  if(!prixMatch) prixMatch = line.match(/(\d+[.,]?\d*)\s*(?:dh|dhs|dirhams?|drh)\b/i);
+  if(prixMatch){
+    prix = parseFloat(prixMatch[1].replace(',','.'));
+    line = (line.slice(0, prixMatch.index) + ' ' + line.slice(prixMatch.index+prixMatch[0].length)).trim();
+  }
+  let unite = '', stockInit = null;
+  let xMatch = line.match(/\bx\s*(\d+[.,]?\d*)\b/i);
+  if(xMatch){
+    stockInit = parseFloat(xMatch[1].replace(',','.'));
+    unite = 'pièce';
+    line = line.replace(xMatch[0], ' ');
+  } else {
+    let qMatch = line.match(/\b(\d+[.,]?\d*)\s*(kg|g|l|ml)\b/i);
+    if(qMatch){
+      stockInit = parseFloat(qMatch[1].replace(',','.'));
+      const u = qMatch[2].toLowerCase();
+      unite = u==='l' ? 'L' : u;
+      line = line.replace(qMatch[0], ' ');
+    }
+  }
+  const nom = line.replace(/\s+/g,' ').trim().replace(/^[-–:]+|[-–:]+$/g,'').trim();
+  if(!nom) return null;
+  return { nom, prix, unite, stockInit };
+}
+
+function importScanProduitLines(){
+  const textArea = document.getElementById('scanProduitText');
+  const lines = textArea.value.split('\n').map(l=>l.trim()).filter(Boolean);
+  let count = 0;
+  lines.forEach(line=>{
+    const parsed = parseProduitLine(line);
+    if(parsed){ addToProduitQueueRaw(parsed); count++; }
+  });
+  document.getElementById('scanProduitStatus').textContent = count
+    ? `✅ ${count} ligne(s) transformée(s) en article(s) — vérifiez la liste ci-dessous puis validez.`
+    : "⚠️ Aucune ligne exploitable détectée.";
+}
+
+async function scanProduitTicket(file){
+  if(!file) return;
+  const preview = document.getElementById('scanProduitPreview');
+  const status = document.getElementById('scanProduitStatus');
+  const progressWrap = document.getElementById('scanProduitProgress');
+  const progressFill = document.getElementById('scanProduitProgressFill');
+  const textArea = document.getElementById('scanProduitText');
+  const importBtn = document.getElementById('importLinesBtn');
+
+  const url = URL.createObjectURL(file);
+  preview.src = url;
+  preview.style.display = 'block';
+  textArea.style.display = 'none';
+  importBtn.style.display = 'none';
+  progressWrap.style.display = 'block';
+  progressFill.style.width = '0%';
+  status.textContent = '🔍 Lecture du ticket en cours (OCR)...';
+
+  try{
+    const options = { logger: m=>{ if(m.status==='recognizing text' && m.progress!=null) progressFill.style.width = Math.round(m.progress*100)+'%'; } };
+    const worker = await Tesseract.createWorker('fra+eng+ara', 1, options);
+    const result = await worker.recognize(file);
+    await worker.terminate();
+    const text = result.data.text.trim();
+    progressWrap.style.display = 'none';
+
+    if(!text){
+      status.textContent = '⚠️ Aucun texte détecté — réessayez avec une photo plus nette.';
+      return;
+    }
+    textArea.value = text;
+    textArea.style.display = 'block';
+    importBtn.style.display = 'inline-block';
+    status.textContent = '✅ Texte extrait — vérifiez/corrigez chaque ligne puis cliquez "Transformer chaque ligne en article".';
+  }catch(err){
+    progressWrap.style.display = 'none';
+    status.textContent = '⚠️ Erreur pendant la lecture du ticket. Réessayez.';
+    console.error(err);
+  }
+}
+
+async function analyzeProduitsWithGroqVision(file){
+  if(!file) return;
+  const backendUrl = '';
+
+  const preview = document.getElementById('scanProduitPreview');
+  const status = document.getElementById('scanProduitStatus');
+  const progressWrap = document.getElementById('scanProduitProgress');
+  const progressFill = document.getElementById('scanProduitProgressFill');
+  const textArea = document.getElementById('scanProduitText');
+  const importBtn = document.getElementById('importLinesBtn');
+
+  const url = URL.createObjectURL(file);
+  preview.src = url;
+  preview.style.display = 'block';
+  textArea.style.display = 'none';
+  importBtn.style.display = 'none';
+  progressWrap.style.display = 'block';
+  progressFill.style.width = '20%';
+  status.textContent = "🤖 Analyse par IA en cours (Groq Vision)... peut prendre quelques secondes.";
+
+  try{
+    const dataUrl = await fileToDataURL(file);
+    progressFill.style.width = '45%';
+
+    const prompt =
+      "Tu lis une photo d'un ticket de caisse ou d'une liste de courses manuscrite, en français, arabe ou darija marocaine. " +
+      "Extrais chaque article à créer dans un catalogue de stock, avec si visible : sa quantité reçue (stock de départ), son unité (kg, g, L, ml, pièce, paquet, boîte) et son prix unitaire en dirhams. " +
+      "Réponds UNIQUEMENT avec un tableau JSON valide, sans texte autour, au format exact : " +
+      '[{"nom":"...","quantite":0,"unite":"...","prix":0}]. ' +
+      "Si une information est absente, omets simplement ce champ pour cet article.";
+
+    const resp = await fetch(backendUrl + '/api/vision', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dataUrl, prompt })
+    });
+    progressFill.style.width = '85%';
+
+    const json = await resp.json();
+    if(!resp.ok) throw new Error(groqErrorMessage(json, resp));
+    const content = (json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || '';
+    progressWrap.style.display = 'none';
+
+    textArea.style.display = 'block';
+    textArea.value = content;
+
+    let cleaned = content.trim().replace(/^```json/i,'').replace(/^```/,'').replace(/```$/,'').trim();
+    let items = null;
+    try{ items = JSON.parse(cleaned); }
+    catch(e){
+      const match = cleaned.match(/\[[\s\S]*\]/);
+      if(match){ try{ items = JSON.parse(match[0]); }catch(e2){ items = null; } }
+    }
+
+    if(!Array.isArray(items) || !items.length){
+      status.textContent = "⚠️ L'IA n'a pas pu structurer les articles — le texte brut est affiché ci-dessous.";
+      importBtn.style.display = 'inline-block';
+      return;
+    }
+
+    let count = 0;
+    items.forEach(it=>{
+      const nom = (it.nom || '').toString().trim();
+      if(!nom) return;
+      const stockInit = it.quantite != null ? parseFloat(it.quantite) : 0;
+      const unite = (it.unite || '').toString().trim();
+      const prix = it.prix != null ? parseFloat(it.prix) : 0;
+      addToProduitQueueRaw({ nom, unite, prix, stockInit });
+      count++;
+    });
+
+    status.textContent = count
+      ? `✅ ${count} article(s) détecté(s) par l'IA et ajouté(s) à la liste ci-dessous — vérifiez puis validez.`
+      : "⚠️ Aucun article exploitable détecté dans la réponse de l'IA.";
+  }catch(err){
+    progressWrap.style.display = 'none';
+    status.textContent = "⚠️ Erreur du serveur IA : " + err.message + ". Vérifiez l'URL du serveur (⚙️ Paramètres IA).";
+    console.error(err);
+  }
+}
+
+/* ============== INSTALLATION PWA (téléphone / ordinateur) ============== */
+let deferredInstallPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e)=>{
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  document.getElementById('installBtn').style.display = 'inline-block';
+});
+
+function installApp(){
+  if(deferredInstallPrompt){
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.then((choice)=>{
+      if(choice.outcome === 'accepted') showToast("✅ Application installée !");
+      deferredInstallPrompt = null;
+      document.getElementById('installBtn').style.display = 'none';
+    });
+  } else {
+    showToast("ℹ️ Utilisez le menu de votre navigateur : « Ajouter à l'écran d'accueil »");
+  }
+}
+
+window.addEventListener('appinstalled', ()=>{
+  document.getElementById('installBtn').style.display = 'none';
+  showToast("✅ Application installée sur votre appareil");
+});
+
+// Astuce spécifique iPhone/iPad (Safari ne supporte pas beforeinstallprompt)
+(function checkIOS(){
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  if(isIOS && !isStandalone){
+    document.getElementById('iosInstallHint').style.display = 'block';
+  }
+})();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+
+/* ============== INIT ============== */
+function init(){
+  renderProduits();
+  fillProduitSelects();
+  renderAppros();
+  renderConsos();
+  renderHistorique();
+  renderDashboard();
+}
+init();
+</script>
+<div style="position:fixed; bottom:2px; right:4px; font-size:0.6rem; color:#bbb; z-index:999; pointer-events:none;">v2026-12-26a</div>
+</body>
+</html>
