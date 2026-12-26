@@ -2623,9 +2623,47 @@ window.addEventListener('appinstalled', ()=>{
   }
 })();
 
+/* ============== MISE A JOUR DE L'APPLICATION (PWA) ============== */
+function showUpdateBanner(onReload){
+  if(document.getElementById('updateBanner')) return;
+  const banner = document.createElement('div');
+  banner.id = 'updateBanner';
+  banner.style.cssText = 'position:fixed; left:0; right:0; bottom:0; z-index:99999; background:#1f6feb; color:#fff; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:0.85rem; box-shadow:0 -2px 10px rgba(0,0,0,0.25);';
+  banner.innerHTML = '<span>🔄 Nouvelle version disponible</span><button id="updateReloadBtn" style="background:#fff; color:#1f6feb; border:none; border-radius:6px; padding:7px 14px; font-weight:700; font-size:0.85rem;">Mettre à jour</button>';
+  document.body.appendChild(banner);
+  document.getElementById('updateReloadBtn').addEventListener('click', onReload);
+}
+
 if('serviceWorker' in navigator){
   window.addEventListener('load', ()=>{
-    navigator.serviceWorker.register('sw.js').catch(()=>{});
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+      // Vérifie régulièrement s'il existe une nouvelle version (utile si l'app reste ouverte longtemps)
+      setInterval(()=>{ reg.update().catch(()=>{}); }, 60000);
+      document.addEventListener('visibilitychange', ()=>{
+        if(document.visibilityState === 'visible') reg.update().catch(()=>{});
+      });
+
+      // Un service worker est déjà en attente d'activation (mise à jour téléchargée avant même cette visite)
+      if(reg.waiting){
+        showUpdateBanner(()=>{
+          reg.waiting.postMessage({ type:'SKIP_WAITING' });
+          window.location.reload();
+        });
+      }
+
+      reg.addEventListener('updatefound', ()=>{
+        const newWorker = reg.installing;
+        if(!newWorker) return;
+        newWorker.addEventListener('statechange', ()=>{
+          if(newWorker.state === 'installed' && navigator.serviceWorker.controller){
+            showUpdateBanner(()=>{
+              if(reg.waiting) reg.waiting.postMessage({ type:'SKIP_WAITING' });
+              window.location.reload();
+            });
+          }
+        });
+      });
+    }).catch(()=>{});
   });
 }
 
@@ -2640,6 +2678,6 @@ function init(){
 }
 init();
 </script>
-<div style="position:fixed; bottom:2px; right:4px; font-size:0.6rem; color:#bbb; z-index:999; pointer-events:none;">v2026-12-26g</div>
+<div style="position:fixed; bottom:2px; right:4px; font-size:0.6rem; color:#bbb; z-index:999; pointer-events:none;">v2026-12-26h</div>
 </body>
 </html>
