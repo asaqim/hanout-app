@@ -1,4 +1,4 @@
-const CACHE_NAME = "hanout-stock-v8";
+const CACHE_NAME = "hanout-stock-v10";
 const ASSETS = [
   "./index.html",
   "./manifest.json",
@@ -11,6 +11,10 @@ self.addEventListener("install", (event) => {
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(()=>{})
   );
   self.skipWaiting();
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
