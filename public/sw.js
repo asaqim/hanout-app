@@ -1,4 +1,4 @@
-const CACHE_NAME = "hanout-stock-v9";
+const CACHE_NAME = "hanout-stock-v10";
 const ASSETS = [
   "./index.html",
   "./manifest.json",
