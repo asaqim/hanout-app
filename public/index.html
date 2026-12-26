@@ -445,22 +445,13 @@
           🔍 OCR classique (texte imprimé)
           <input type="file" accept="image/*" style="display:none" onchange="scanProduitTicket(this.files[0])">
         </label>
-        <label class="file-btn" style="background:var(--orange); padding:10px 14px;" title="Prendre une photo">
-          📷
-          <input type="file" accept="image/*" capture="environment" style="display:none" onchange="scanProduitTicket(this.files[0])">
-        </label>
         <label class="file-btn" style="background:#6a3fd1;">
           🤖 Analyser avec l'IA (manuscrit)
           <input type="file" accept="image/*" style="display:none" onchange="analyzeProduitsWithGroqVision(this.files[0])">
         </label>
-        <label class="file-btn" style="background:#6a3fd1; padding:10px 14px;" title="Prendre une photo">
-          📷
-          <input type="file" accept="image/*" capture="environment" style="display:none" onchange="analyzeProduitsWithGroqVision(this.files[0])">
-        </label>
       </div>
       <img id="scanProduitPreview" style="max-width:100%; max-height:200px; margin-top:10px; border-radius:8px; display:none;">
       <div class="progress-bar" id="scanProduitProgress"><div class="fill" id="scanProduitProgressFill"></div></div>
-      <div id="scanProduitProgressPct" style="display:none; font-size:0.72rem; color:var(--muted); text-align:right; margin-top:2px;">0%</div>
       <div class="scan-status" id="scanProduitStatus"></div>
       <textarea class="scan-text" id="scanProduitText" style="display:none;" placeholder="Le texte extrait apparaîtra ici — corrigez-le si besoin, une ligne = un article."></textarea>
       <div style="text-align:center; margin-top:8px;">
@@ -587,17 +578,9 @@
           🔍 OCR classique (texte imprimé)
           <input type="file" accept="image/*" style="display:none" onchange="scanTicket(this.files[0])">
         </label>
-        <label class="file-btn" style="background:var(--orange); padding:10px 14px;" title="Prendre une photo">
-          📷
-          <input type="file" accept="image/*" capture="environment" style="display:none" onchange="scanTicket(this.files[0])">
-        </label>
         <label class="file-btn" style="background:#6a3fd1;">
           🤖 Analyser avec l'IA (manuscrit)
           <input type="file" accept="image/*" style="display:none" onchange="analyzeWithGroqVision(this.files[0])">
-        </label>
-        <label class="file-btn" style="background:#6a3fd1; padding:10px 14px;" title="Prendre une photo">
-          📷
-          <input type="file" accept="image/*" capture="environment" style="display:none" onchange="analyzeWithGroqVision(this.files[0])">
         </label>
       </div>
       <label style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; margin-bottom:6px; cursor:pointer;">
@@ -608,7 +591,6 @@
 
       <img id="scanPreview">
       <div class="progress-bar" id="scanProgress"><div class="fill" id="scanProgressFill"></div></div>
-      <div id="scanProgressPct" style="display:none; font-size:0.72rem; color:var(--muted); text-align:right; margin-top:2px;">0%</div>
       <div class="scan-status" id="scanStatus"></div>
       <textarea class="scan-text" id="scanText" placeholder="Le texte extrait apparaîtra ici — vous pouvez le corriger si besoin." oninput="document.getElementById('approNote').value=this.value.slice(0,120)"></textarea>
     </div>
@@ -815,22 +797,6 @@ function showToast(msg){
   t.textContent = msg;
   t.classList.add('show');
   setTimeout(()=>t.classList.remove('show'), 2200);
-}
-
-/* ============== PROGRESSION (%) POUR SCAN / ANALYSE IA ============== */
-function setScanProgress(fillEl, pctEl, pct){
-  const p = Math.max(0, Math.min(100, Math.round(pct)));
-  if(fillEl) fillEl.style.width = p + '%';
-  if(pctEl){ pctEl.style.display = 'block'; pctEl.textContent = p + '%'; }
-}
-/* Simule une progression douce entre `from` et `to` pendant l'attente de la réponse IA
-   (le serveur ne donne pas de vraie progression pour une seule requête). */
-function fakeProgressTimer(fillEl, pctEl, from, to){
-  let current = from;
-  return setInterval(()=>{
-    current = Math.min(to, current + 1);
-    setScanProgress(fillEl, pctEl, current);
-  }, 400);
 }
 
 /* ============== NAVIGATION ============== */
@@ -2068,7 +2034,6 @@ async function analyzeWithGroqVision(file){
   const status = document.getElementById('scanStatus');
   const progressWrap = document.getElementById('scanProgress');
   const progressFill = document.getElementById('scanProgressFill');
-  const progressPct = document.getElementById('scanProgressPct');
   const textArea = document.getElementById('scanText');
 
   const url = URL.createObjectURL(file);
@@ -2076,13 +2041,12 @@ async function analyzeWithGroqVision(file){
   preview.style.display = 'block';
   textArea.style.display = 'none';
   progressWrap.style.display = 'block';
-  setScanProgress(progressFill, progressPct, 20);
+  progressFill.style.width = '20%';
   status.textContent = "🤖 Analyse par IA en cours (Groq Vision)... peut prendre quelques secondes.";
-  let progressTimer = null;
 
   try{
     const dataUrl = await fileToDataURL(file);
-    setScanProgress(progressFill, progressPct, 45);
+    progressFill.style.width = '45%';
 
     const prompt =
       "Tu lis une photo d'un ticket de caisse ou d'une liste de courses, éventuellement écrite à la main, en français, arabe ou darija marocaine. " +
@@ -2091,24 +2055,20 @@ async function analyzeWithGroqVision(file){
       '[{"nom":"...","quantite":0,"unite":"...","prix":0}]. ' +
       "Si une information est absente pour un article, omets simplement ce champ pour cet article.";
 
-    progressTimer = fakeProgressTimer(progressFill, progressPct, 45, 80);
     const resp = await fetch(backendUrl + '/api/vision', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ dataUrl, prompt })
     });
-    clearInterval(progressTimer);
 
-    setScanProgress(progressFill, progressPct, 95);
+    progressFill.style.width = '85%';
 
     const json = await resp.json();
     if(!resp.ok){
       throw new Error(groqErrorMessage(json, resp));
     }
     const content = (json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || '';
-    setScanProgress(progressFill, progressPct, 100);
     progressWrap.style.display = 'none';
-    if(progressPct) progressPct.style.display = 'none';
 
     textArea.style.display = 'block';
     textArea.value = content;
@@ -2144,9 +2104,7 @@ async function analyzeWithGroqVision(file){
       : "⚠️ Aucun article exploitable détecté dans la réponse de l'IA.";
 
   }catch(err){
-    if(typeof progressTimer !== 'undefined' && progressTimer) clearInterval(progressTimer);
     progressWrap.style.display = 'none';
-    if(progressPct) progressPct.style.display = 'none';
     status.textContent = "⚠️ Erreur du serveur IA : " + err.message + ". Vérifiez l'URL du serveur (⚙️ Paramètres IA) et votre connexion.";
     console.error(err);
   }
@@ -2158,7 +2116,6 @@ async function scanTicket(file){
   const status = document.getElementById('scanStatus');
   const progressWrap = document.getElementById('scanProgress');
   const progressFill = document.getElementById('scanProgressFill');
-  const progressPct = document.getElementById('scanProgressPct');
   const textArea = document.getElementById('scanText');
 
   const url = URL.createObjectURL(file);
@@ -2166,7 +2123,7 @@ async function scanTicket(file){
   preview.style.display = 'block';
   textArea.style.display = 'none';
   progressWrap.style.display = 'block';
-  setScanProgress(progressFill, progressPct, 0);
+  progressFill.style.width = '0%';
   const isHandwriting = document.getElementById('scanHandwritingMode').checked;
   status.textContent = isHandwriting
     ? '✍️ Lecture de l\'écriture manuscrite en cours (peut prendre un peu plus de temps)...'
@@ -2181,7 +2138,7 @@ async function scanTicket(file){
     const options = {
       logger: m=>{
         if(m.status === 'recognizing text' && m.progress != null){
-          setScanProgress(progressFill, progressPct, m.progress*100);
+          progressFill.style.width = Math.round(m.progress*100) + '%';
         }
       }
     };
@@ -2193,7 +2150,6 @@ async function scanTicket(file){
     await worker.terminate();
     const text = result.data.text.trim();
     progressWrap.style.display = 'none';
-    if(progressPct) progressPct.style.display = 'none';
 
     if(!text){
       status.textContent = isHandwriting
@@ -2229,7 +2185,6 @@ async function scanTicket(file){
       : '✅ Texte extrait — vérifiez le contenu et complétez le formulaire manuellement.') + handwritingNote;
   }catch(err){
     progressWrap.style.display = 'none';
-    if(progressPct) progressPct.style.display = 'none';
     status.textContent = '⚠️ Erreur pendant la lecture du ticket. Réessayez.';
     console.error(err);
   }
@@ -2474,13 +2429,12 @@ async function scanProduitTicket(file){
   status.textContent = '🔍 Lecture du ticket en cours (OCR)...';
 
   try{
-    const options = { logger: m=>{ if(m.status==='recognizing text' && m.progress!=null) setScanProgress(progressFill, progressPct, m.progress*100); } };
+    const options = { logger: m=>{ if(m.status==='recognizing text' && m.progress!=null) progressFill.style.width = Math.round(m.progress*100)+'%'; } };
     const worker = await Tesseract.createWorker('fra+eng+ara', 1, options);
     const result = await worker.recognize(file);
     await worker.terminate();
     const text = result.data.text.trim();
     progressWrap.style.display = 'none';
-    if(progressPct) progressPct.style.display = 'none';
 
     if(!text){
       status.textContent = '⚠️ Aucun texte détecté — réessayez avec une photo plus nette.';
@@ -2492,7 +2446,6 @@ async function scanProduitTicket(file){
     status.textContent = '✅ Texte extrait — vérifiez/corrigez chaque ligne puis cliquez "Transformer chaque ligne en article".';
   }catch(err){
     progressWrap.style.display = 'none';
-    if(progressPct) progressPct.style.display = 'none';
     status.textContent = '⚠️ Erreur pendant la lecture du ticket. Réessayez.';
     console.error(err);
   }
@@ -2506,7 +2459,6 @@ async function analyzeProduitsWithGroqVision(file){
   const status = document.getElementById('scanProduitStatus');
   const progressWrap = document.getElementById('scanProduitProgress');
   const progressFill = document.getElementById('scanProduitProgressFill');
-  const progressPct = document.getElementById('scanProduitProgressPct');
   const textArea = document.getElementById('scanProduitText');
   const importBtn = document.getElementById('importLinesBtn');
 
@@ -2516,13 +2468,12 @@ async function analyzeProduitsWithGroqVision(file){
   textArea.style.display = 'none';
   importBtn.style.display = 'none';
   progressWrap.style.display = 'block';
-  setScanProgress(progressFill, progressPct, 20);
+  progressFill.style.width = '20%';
   status.textContent = "🤖 Analyse par IA en cours (Groq Vision)... peut prendre quelques secondes.";
-  let progressTimer = null;
 
   try{
     const dataUrl = await fileToDataURL(file);
-    setScanProgress(progressFill, progressPct, 45);
+    progressFill.style.width = '45%';
 
     const prompt =
       "Tu lis une photo d'un ticket de caisse ou d'une liste de courses manuscrite, en français, arabe ou darija marocaine. " +
@@ -2531,21 +2482,17 @@ async function analyzeProduitsWithGroqVision(file){
       '[{"nom":"...","quantite":0,"unite":"...","prix":0}]. ' +
       "Si une information est absente, omets simplement ce champ pour cet article.";
 
-    progressTimer = fakeProgressTimer(progressFill, progressPct, 45, 80);
     const resp = await fetch(backendUrl + '/api/vision', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ dataUrl, prompt })
     });
-    clearInterval(progressTimer);
-    setScanProgress(progressFill, progressPct, 95);
+    progressFill.style.width = '85%';
 
     const json = await resp.json();
     if(!resp.ok) throw new Error(groqErrorMessage(json, resp));
     const content = (json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || '';
-    setScanProgress(progressFill, progressPct, 100);
     progressWrap.style.display = 'none';
-    if(progressPct) progressPct.style.display = 'none';
 
     textArea.style.display = 'block';
     textArea.value = content;
@@ -2579,9 +2526,7 @@ async function analyzeProduitsWithGroqVision(file){
       ? `✅ ${count} article(s) détecté(s) par l'IA et ajouté(s) à la liste ci-dessous — vérifiez puis validez.`
       : "⚠️ Aucun article exploitable détecté dans la réponse de l'IA.";
   }catch(err){
-    if(progressTimer) clearInterval(progressTimer);
     progressWrap.style.display = 'none';
-    if(progressPct) progressPct.style.display = 'none';
     status.textContent = "⚠️ Erreur du serveur IA : " + err.message + ". Vérifiez l'URL du serveur (⚙️ Paramètres IA).";
     console.error(err);
   }
@@ -2623,47 +2568,9 @@ window.addEventListener('appinstalled', ()=>{
   }
 })();
 
-/* ============== MISE A JOUR DE L'APPLICATION (PWA) ============== */
-function showUpdateBanner(onReload){
-  if(document.getElementById('updateBanner')) return;
-  const banner = document.createElement('div');
-  banner.id = 'updateBanner';
-  banner.style.cssText = 'position:fixed; left:0; right:0; bottom:0; z-index:99999; background:#1f6feb; color:#fff; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:0.85rem; box-shadow:0 -2px 10px rgba(0,0,0,0.25);';
-  banner.innerHTML = '<span>🔄 Nouvelle version disponible</span><button id="updateReloadBtn" style="background:#fff; color:#1f6feb; border:none; border-radius:6px; padding:7px 14px; font-weight:700; font-size:0.85rem;">Mettre à jour</button>';
-  document.body.appendChild(banner);
-  document.getElementById('updateReloadBtn').addEventListener('click', onReload);
-}
-
 if('serviceWorker' in navigator){
   window.addEventListener('load', ()=>{
-    navigator.serviceWorker.register('sw.js').then(reg=>{
-      // Vérifie régulièrement s'il existe une nouvelle version (utile si l'app reste ouverte longtemps)
-      setInterval(()=>{ reg.update().catch(()=>{}); }, 60000);
-      document.addEventListener('visibilitychange', ()=>{
-        if(document.visibilityState === 'visible') reg.update().catch(()=>{});
-      });
-
-      // Un service worker est déjà en attente d'activation (mise à jour téléchargée avant même cette visite)
-      if(reg.waiting){
-        showUpdateBanner(()=>{
-          reg.waiting.postMessage({ type:'SKIP_WAITING' });
-          window.location.reload();
-        });
-      }
-
-      reg.addEventListener('updatefound', ()=>{
-        const newWorker = reg.installing;
-        if(!newWorker) return;
-        newWorker.addEventListener('statechange', ()=>{
-          if(newWorker.state === 'installed' && navigator.serviceWorker.controller){
-            showUpdateBanner(()=>{
-              if(reg.waiting) reg.waiting.postMessage({ type:'SKIP_WAITING' });
-              window.location.reload();
-            });
-          }
-        });
-      });
-    }).catch(()=>{});
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
   });
 }
 
@@ -2678,6 +2585,6 @@ function init(){
 }
 init();
 </script>
-<div style="position:fixed; bottom:2px; right:4px; font-size:0.6rem; color:#bbb; z-index:999; pointer-events:none;">v2026-12-26h</div>
+<div style="position:fixed; bottom:2px; right:4px; font-size:0.6rem; color:#bbb; z-index:999; pointer-events:none;">v2026-12-26e</div>
 </body>
 </html>
