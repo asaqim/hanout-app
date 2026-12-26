@@ -1748,6 +1748,10 @@ function processVoiceClauseAppro(clause, resultEl){
       en:[`item "${produit.nom}"`, `qty ${fmt(qte)} ${u}`].concat(prix?[`price ${fmtMoney(prix)}`]:[])
     }));
     logLine(resultEl, '🕒 ' + msg, 'ok');
+  } else if(!produit && qte && texteProduit && texteProduit.trim().length>1){
+    const nom = texteProduit.trim();
+    addToApproQueueRaw({ nom, qte, unite, prix, produit:null });
+    logLine(resultEl, `🕒 ➕ nouvel article "${nom}" — qté ${fmt(qte)}${unite?(' '+unite):''}${prix?(', prix '+fmtMoney(prix)):''} (à valider)`, 'ok');
   } else if(produit){
     logLine(resultEl, pickLang(VOICE_MSG.consoProduitOnly(produit.nom)), 'warn');
   } else if(clause && clause.trim().length>1){
@@ -1762,7 +1766,6 @@ function toggleQuickVoiceAppro(){
   const continuous = document.getElementById('approContinuMode').checked;
 
   if(currentRecognition){ manualStopVoice = true; currentRecognition.stop(); return; }
-  if(data.produits.length === 0){ resultEl.textContent = pickLang(VOICE_MSG.noProducts); return; }
   manualStopVoice = false;
 
   const rec = new SpeechRecognitionAPI();
@@ -1841,7 +1844,6 @@ async function toggleGroqVoiceAppro(){
   }
 
   const backendUrl = '';
-  if(data.produits.length === 0){ resultEl.textContent = pickLang(VOICE_MSG.noProducts); return; }
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     resultEl.textContent = pickLang(VOICE_MSG.notSupported);
     return;
@@ -2479,6 +2481,6 @@ function init(){
 }
 init();
 </script>
-<div style="position:fixed; bottom:2px; right:4px; font-size:0.6rem; color:#bbb; z-index:999; pointer-events:none;">v2026-12-26a</div>
+<div style="position:fixed; bottom:2px; right:4px; font-size:0.6rem; color:#bbb; z-index:999; pointer-events:none;">v2026-12-26b</div>
 </body>
 </html>
