@@ -663,6 +663,18 @@
       </div>
       <div class="empty-state" id="approEmpty" style="display:none;">Aucun approvisionnement enregistré.</div>
     </div>
+
+    <div class="panel">
+      <h2>📤 Bon de commande — envoyer par WhatsApp</h2>
+      <div class="grid-2">
+        <div style="grid-column:1/-1;">
+          <label>Commande</label>
+          <select id="bonCommandeSelect" onchange="previewBonCommande()"></select>
+        </div>
+      </div>
+      <button class="primary" onclick="partagerBonCommandeWhatsApp()">📲 Envoyer via WhatsApp</button>
+      <div id="bonCommandePreview" style="white-space:pre-wrap; background:#f3effc; border-radius:10px; padding:12px; margin-top:12px; font-size:0.82rem; display:none; line-height:1.5;"></div>
+    </div>
   </section>
 
   <!-- CONSOMMATION -->
@@ -980,6 +992,62 @@ function renderAppros(){
       <td><button class="ghost danger" onclick="deleteAppro('${a.id}')">🗑️</button></td>
     </tr>`;
   }).join('');
+  fillBonCommandeSelect();
+}
+
+/* ============== BON DE COMMANDE — PARTAGE WHATSAPP ============== */
+function fillBonCommandeSelect(){
+  const sel = document.getElementById('bonCommandeSelect');
+  if(!sel) return;
+  const prevValue = sel.value;
+  const numeros = [...new Set(data.appros.filter(a=>a.numero).map(a=>a.numero))].sort().reverse();
+  sel.innerHTML = numeros.length
+    ? numeros.map(n=>{
+        const rows = data.appros.filter(a=>a.numero===n);
+        const f = rows[0].fournisseur || '—';
+        const d = formatDate(rows[0].date);
+        return `<option value="${esc(n)}">${esc(n)} — ${esc(f)} (${d})</option>`;
+      }).join('')
+    : '<option value="">Aucune commande disponible</option>';
+  if(numeros.includes(prevValue)) sel.value = prevValue;
+  previewBonCommande();
+}
+
+function buildBonCommandeText(numero){
+  const rows = data.appros.filter(a=>a.numero===numero);
+  if(!rows.length) return null;
+  const fournisseur = rows[0].fournisseur || '—';
+  const date = formatDate(rows[0].date);
+  let total = 0;
+  const lignes = rows.map(r=>{
+    const p = getProduit(r.produitId);
+    const nom = p ? p.nom : '(article supprimé)';
+    const unite = p ? p.unite : '';
+    const sousTotal = (r.qte||0) * (r.prix||0);
+    total += sousTotal;
+    return `• ${nom} — ${fmt(r.qte)} ${unite} x ${fmtMoney(r.prix)} = ${fmtMoney(sousTotal)}`;
+  });
+  return `🧾 *BON DE COMMANDE ${numero}*\n📅 Date : ${date}\n🏪 Fournisseur : ${fournisseur}\n\n${lignes.join('\n')}\n\n💰 *Total : ${fmtMoney(total)}*\n\n— Hanout Dyal Dar`;
+}
+
+function previewBonCommande(){
+  const sel = document.getElementById('bonCommandeSelect');
+  const preview = document.getElementById('bonCommandePreview');
+  if(!sel || !preview) return;
+  const texte = sel.value ? buildBonCommandeText(sel.value) : null;
+  if(texte){ preview.textContent = texte.replace(/\*/g,''); preview.style.display = 'block'; }
+  else { preview.style.display = 'none'; }
+}
+
+function partagerBonCommandeWhatsApp(){
+  const sel = document.getElementById('bonCommandeSelect');
+  const numero = sel ? sel.value : '';
+  if(!numero){ showToast('⚠️ Aucune commande disponible — validez d\'abord une commande'); return; }
+  const texte = buildBonCommandeText(numero);
+  if(!texte){ showToast('⚠️ Commande introuvable'); return; }
+  previewBonCommande();
+  const url = 'https://wa.me/?text=' + encodeURIComponent(texte);
+  window.open(url, '_blank');
 }
 
 function deleteAppro(id){
@@ -2517,6 +2585,6 @@ function init(){
 }
 init();
 </script>
-<div style="position:fixed; bottom:2px; right:4px; font-size:0.6rem; color:#bbb; z-index:999; pointer-events:none;">v2026-12-26c</div>
+<div style="position:fixed; bottom:2px; right:4px; font-size:0.6rem; color:#bbb; z-index:999; pointer-events:none;">v2026-12-26d</div>
 </body>
 </html>
